@@ -1,0 +1,248 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #e5322d;
+  --color-brand-dark: #b8241f;
+}
+
+@layer components {
+  @keyframes hero-rise {
+    0% {
+      opacity: 0;
+      filter: blur(8px);
+      transform: translateY(22px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes soft-float {
+    0%,
+    to {
+      transform: translateY(0) rotate(0);
+    }
+    50% {
+      transform: translateY(-7px) rotate(-2deg);
+    }
+  }
+
+  @keyframes sheen-pass {
+    0% {
+      transform: translate(-140%) skew(-18deg);
+    }
+    55%,
+    to {
+      transform: translate(260%) skew(-18deg);
+    }
+  }
+
+  @keyframes upload-pulse {
+    0%,
+    to {
+      box-shadow: 0 0 0 0 color-mix(in oklch, var(--color-brand) 0%, transparent);
+    }
+    50% {
+      box-shadow: 0 0 0 10px color-mix(in oklch, var(--color-brand) 10%, transparent);
+    }
+  }
+
+  @keyframes result-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.96) translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .hero-enter {
+    animation: 0.75s cubic-bezier(0.22, 1, 0.36, 1) both hero-rise;
+  }
+
+  .hero-enter-delay {
+    animation: 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both hero-rise;
+  }
+
+  .brand-float {
+    animation: 4s ease-in-out infinite soft-float;
+  }
+
+  .result-enter {
+    animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both result-pop;
+  }
+
+  .upload-motion {
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.25s,
+      background-color 0.25s;
+  }
+
+  .upload-motion:hover {
+    transform: translateY(-3px) scale(1.005);
+  }
+
+  .upload-motion:hover .upload-icon {
+    animation:
+      1.5s ease-in-out infinite upload-pulse,
+      2.5s ease-in-out infinite soft-float;
+  }
+
+  .nav-enter {
+    transform-origin: top;
+    animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both hero-rise;
+  }
+
+  .scene-3d {
+    perspective: 1200px;
+  }
+
+  .tile-3d {
+    transform-style: preserve-3d;
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      0 1px 1px #1018280a,
+      0 2px 6px -1px #1018280f,
+      0 10px 20px -12px #10182824;
+  }
+
+  .tile-3d:before {
+    content: "";
+    pointer-events: none;
+    background: linear-gradient(90deg, #0000, #ffffffc7, #0000);
+    width: 24%;
+    position: absolute;
+    inset: -40% auto -40% -35%;
+    transform: translate(-140%) skew(-18deg);
+  }
+
+  .tile-3d:hover:before {
+    animation: 0.85s ease-out sheen-pass;
+  }
+
+  .tile-3d:hover {
+    transform: translateY(-6px) rotateX(7deg) rotateY(-5deg) scale(1.02);
+    box-shadow:
+      0 2px 2px #1018280d,
+      0 12px 24px -8px #10182829,
+      0 30px 50px -20px #e5322d47;
+  }
+
+  .tile-3d:active {
+    transform: translateY(-2px) rotateX(3deg) scale(0.99);
+  }
+
+  .tile-3d > * {
+    transform: translateZ(24px);
+  }
+
+  .icon-3d {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    transform: translateZ(46px);
+    box-shadow:
+      inset 0 1px #ffffffe6,
+      inset 0 -2px 4px #10182814,
+      0 8px 16px -8px #10182859;
+  }
+
+  .icon-3d:after {
+    content: "";
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(160deg, #ffffffbf 0%, #fff0 55%);
+    position: absolute;
+    inset: 0;
+  }
+
+  .tile-3d:hover .icon-3d {
+    transform: translateZ(70px) rotateX(-6deg);
+  }
+
+  .btn-3d {
+    transition:
+      transform 0.18s,
+      box-shadow 0.18s;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      inset 0 1px #ffffff40,
+      0 6px 0 -1px #b8241fe6,
+      0 14px 24px -12px #e5322da6;
+  }
+
+  .btn-3d:after {
+    content: "";
+    pointer-events: none;
+    background: linear-gradient(110deg, #0000 20%, #ffffff47 45%, #0000 70%);
+    transition: transform 0.55s;
+    position: absolute;
+    inset: 0;
+    transform: translate(-120%);
+  }
+
+  .btn-3d:hover:after {
+    transform: translate(120%);
+  }
+
+  .btn-3d:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px #ffffff40,
+      0 8px 0 -1px #b8241fe6,
+      0 20px 30px -14px #e5322db3;
+  }
+
+  .btn-3d:active {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 1px #fff3,
+      0 2px 0 -1px #b8241fe6,
+      0 8px 14px -10px #e5322d99;
+  }
+
+  .text-3d {
+    text-shadow:
+      0 1px #1018280f,
+      0 2px #1018280d,
+      0 4px 10px #1018281f;
+  }
+
+  .panel-3d {
+    box-shadow:
+      inset 0 1px #fffc,
+      0 2px 6px -2px #10182814,
+      0 20px 40px -24px #10182840;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-enter,
+    .hero-enter-delay,
+    .brand-float,
+    .result-enter,
+    .nav-enter,
+    .upload-motion:hover,
+    .upload-motion:hover .upload-icon,
+    .tile-3d,
+    .tile-3d:hover,
+    .icon-3d,
+    .btn-3d,
+    .btn-3d:hover {
+      transition: none;
+      animation: none;
+      transform: none;
+    }
+    .tile-3d:hover:before {
+      animation: none;
+    }
+  }
+}
