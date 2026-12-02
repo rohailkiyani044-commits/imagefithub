@@ -78,7 +78,9 @@ async function startServer() {
       express.static(distDir, {
         setHeaders: (res, filePath) => {
           if (filePath.endsWith('.mjs') || filePath.endsWith('.js')) {
-            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+            res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+          } else if (filePath.endsWith('.css')) {
+            res.setHeader('Content-Type', 'text/css; charset=utf-8');
           } else if (filePath.endsWith('.wasm')) {
             res.setHeader('Content-Type', 'application/wasm');
           }
