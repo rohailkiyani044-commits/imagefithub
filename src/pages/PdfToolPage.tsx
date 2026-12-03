@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react';
+import { Upload } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { Navbar } from '../components/Navbar';
@@ -5,8 +7,36 @@ import { PdfToolWorkspace } from '../components/PdfToolWorkspace';
 import { SeoHead } from '../components/SeoHead';
 import { mapPdfRelated, ToolSeoSections } from '../components/ToolSeoSections';
 import { getImageTool } from '../data/imageTools';
-import { getPdfTool, getRelatedPdfTools } from '../data/pdfTools';
+import { getPdfTool, getRelatedPdfTools, PDF_TOOLS } from '../data/pdfTools';
 import { getSeoForPath } from '../data/routes';
+
+const LazyEditPdfWorkspace = lazy(() =>
+  import('../components/EditPdfWorkspace').then((m) => ({
+    default: m.EditPdfWorkspace,
+  }))
+);
+
+function EditPdfUploadFallback() {
+  return (
+    <div className="panel-3d bg-white border border-zinc-200 rounded-3xl p-4 sm:p-8 max-w-4xl mx-auto">
+      <div className="w-full border-2 border-dashed border-zinc-300 rounded-2xl py-14 sm:py-20 px-6 flex flex-col items-center text-center gap-3">
+        <span className="icon-3d size-16 rounded-2xl bg-brand/10 text-brand grid place-items-center">
+          <Upload className="size-8" />
+        </span>
+        <span className="text-lg font-bold text-zinc-900">
+          Drop PDF here or browse file
+        </span>
+        <span className="text-sm text-zinc-500 max-w-md">
+          Add text overlays, signatures, images, highlights, shapes, and reorder or
+          rotate pages — 100% locally in your browser with zero uploads.
+        </span>
+        <span className="btn-3d mt-2 inline-flex items-center gap-2 bg-brand text-white text-sm font-semibold rounded-full px-7 py-3">
+          Select PDF File
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function PdfToolPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -43,6 +73,8 @@ export function PdfToolPage() {
       to: `/tools/${item.slug}`,
     }));
 
+  const isEditor = tool.slug === 'edit-pdf';
+
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
       <SeoHead seo={getSeoForPath(`/pdf/${tool.slug}`)} />
@@ -76,8 +108,14 @@ export function PdfToolPage() {
           </p>
         </div>
 
-        <div className="max-w-4xl mx-auto">
-          <PdfToolWorkspace tool={tool} />
+        <div className={isEditor ? 'w-full mx-auto' : 'max-w-4xl mx-auto'}>
+          {isEditor ? (
+            <Suspense fallback={<EditPdfUploadFallback />}>
+              <LazyEditPdfWorkspace />
+            </Suspense>
+          ) : (
+            <PdfToolWorkspace tool={tool} />
+          )}
         </div>
 
         <ToolSeoSections
@@ -90,7 +128,7 @@ export function PdfToolPage() {
           relatedTitle="Related PDF tools"
           relatedItems={mapPdfRelated(related)}
           crossLinkItems={crossLinks}
-          allToolsLink={{ to: '/pdf', label: 'See all 10 PDF tools' }}
+          allToolsLink={{ to: '/pdf', label: `See all ${PDF_TOOLS.length} PDF tools` }}
         />
       </main>
 

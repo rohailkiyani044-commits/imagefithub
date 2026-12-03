@@ -23,6 +23,60 @@ export interface PdfToolDef {
 
 export const PDF_TOOLS: PdfToolDef[] = [
   {
+    slug: 'edit-pdf',
+    name: 'Edit PDF',
+    h1: 'Edit PDF Online Free — Add Text, Sign, Annotate & Organize',
+    tagline: 'Add text, sign, annotate and manage pages.',
+    description:
+      'Add text overlays, signatures, images, highlights, shapes, freehand drawings and organize PDF pages directly in your browser.',
+    seoTitle: 'Edit PDF Online Free – Add Text, Sign & Annotate PDF',
+    seoDescription:
+      'Edit PDF files online for free. Add text, signatures, images, highlights, annotations and manage PDF pages directly in your browser.',
+    category: 'Edit',
+    accept: 'pdf',
+    multiple: false,
+    color: 'text-rose-600',
+    bg: 'bg-rose-50',
+    overview:
+      'Need to fill out a form, sign an agreement, highlight key clauses, insert a logo, or rearrange scanned pages without installing desktop software or uploading private files? ImageFitHub Edit PDF gives you a full browser-based document workspace powered locally by PDF.js and pdf-lib. New text is added cleanly as customizable text overlays on top of existing pages rather than rewriting original embedded PDF text streams, and Whiteout places an opaque visual cover box rather than permanent cryptographic redaction.',
+    features: [
+      'Add movable, resizable text overlays with Helvetica, Times Roman, and Courier fonts, bold/italic, colors, and alignment',
+      'Draw or upload reusable signatures and insert PNG, JPG, or WEBP images anywhere on any page',
+      'Annotate with highlights, underlines, freehand pen strokes, rectangles, circles, lines, arrows, and visual whiteout boxes',
+      'Full page management: rotate clockwise or counterclockwise, reorder, duplicate, delete pages, and toggle page numbers with Undo/Redo history',
+    ],
+    supportedFormats: {
+      input: ['PDF (.pdf)', 'PNG / JPG / WEBP images & signatures'],
+      output: ['PDF (.pdf)'],
+      note: 'All rendering and PDF assembly runs 100% locally in your browser. Added text sits cleanly as an overlay; whiteout covers visually and is not cryptographic redaction.',
+    },
+    steps: [
+      'Drop or select a PDF document from your device (stays 100% offline in your browser).',
+      'Pick a tool from the toolbar: Add Text, Highlight, Draw, Shapes, Whiteout, Signature, or Insert Image.',
+      'Drag to position or resize overlays, rotate/reorder/duplicate/delete pages in the page sidebar, and use Undo/Redo anytime.',
+      'Click Export & Download PDF to save your edited document immediately.',
+    ],
+    faq: [
+      {
+        q: 'Can Edit PDF modify existing embedded text inside a PDF?',
+        a: 'No. Like standard browser PDF editors, ImageFitHub lets you add new customizable text overlays on top of pages and visually cover old text using the Whiteout tool, without rewriting original internal PDF text streams.',
+      },
+      {
+        q: 'Is Whiteout the same as secure or permanent redaction?',
+        a: 'No. Whiteout places an opaque white cover box over the visual area of the page so it appears covered in the exported document, but it is not cryptographic redaction and should not be relied upon to purge underlying vector text from highly classified files.',
+      },
+      {
+        q: 'Are my PDF documents or signatures uploaded to any server?',
+        a: 'Never. Every page preview, signature drawing, annotation, and final PDF export happens completely locally inside your browser.',
+      },
+      {
+        q: 'Can I sign a PDF on my phone or touchscreen laptop?',
+        a: 'Yes. The signature pad, freehand drawing tool, and element drag/resize handles work smoothly with touch, stylus, trackpad, and mouse input.',
+      },
+    ],
+    relatedImageSlugs: ['resize', 'crop', 'compress'],
+  },
+  {
     slug: 'merge-pdf',
     name: 'Merge PDF',
     h1: 'Merge PDF Files Online — Free PDF Combiner',

@@ -93,7 +93,7 @@ export function getSeoForPath(pathname: string): PageSeo {
           name: SITE_NAME,
           url: canonicalUrl('/'),
           description:
-            'Free browser-based suite of 25 image tools and 10 PDF tools with zero signup or server uploads.',
+            `Free browser-based suite of 25 image tools and ${PDF_TOOLS.length} PDF tools with zero signup or server uploads.`,
         },
       ],
     };
@@ -179,9 +179,9 @@ export function getSeoForPath(pathname: string): PageSeo {
 
   if (clean === '/pdf') {
     return {
-      title: 'Free Online PDF Tools — Merge, Split, Convert | ImageFitHub',
+      title: 'Free Online PDF Tools — Edit, Merge, Split, Convert | ImageFitHub',
       description:
-        'Browse 10 free browser-based PDF tools: merge, split, remove pages, rotate, compress, watermark, add page numbers, JPG to PDF, PDF to JPG, and PDF to text.',
+        `Browse ${PDF_TOOLS.length} free browser-based PDF tools: edit PDF, merge, split, remove pages, rotate, compress, watermark, add page numbers, JPG to PDF, PDF to JPG, and PDF to text.`,
       canonical: canonicalUrl('/pdf'),
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
@@ -191,7 +191,7 @@ export function getSeoForPath(pathname: string): PageSeo {
           '@type': 'CollectionPage',
           name: 'Free Online PDF Tools',
           url: canonicalUrl('/pdf'),
-          description: '10 free private PDF tools running directly in your browser.',
+          description: `${PDF_TOOLS.length} free private PDF tools running directly in your browser.`,
         },
       ],
     };

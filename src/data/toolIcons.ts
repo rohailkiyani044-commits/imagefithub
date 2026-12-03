@@ -5,6 +5,7 @@ import {
   Crop,
   Droplets,
   FileImage,
+  FilePenLine,
   FileText,
   FileTypeCorner,
   Frame,
@@ -61,6 +62,7 @@ export const IMAGE_TOOL_ICONS: Record<string, LucideIcon> = {
 };
 
 export const PDF_TOOL_ICONS: Record<string, LucideIcon> = {
+  'edit-pdf': FilePenLine,
   'merge-pdf': Combine,
   'split-pdf': Scissors,
   'remove-pages': Trash2,

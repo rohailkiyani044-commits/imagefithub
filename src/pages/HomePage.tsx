@@ -60,13 +60,13 @@ export function HomePage() {
               Free PDF tools
             </h2>
             <p className="text-zinc-500 max-w-xl mx-auto">
-              Merge, split, rotate, compress, watermark and convert PDFs — all
-              running privately in your browser.
+              Edit, merge, split, rotate, compress, watermark and convert PDFs —
+              all running privately in your browser.
             </p>
           </div>
 
           <div className="scene-3d grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-            {PDF_TOOLS.slice(0, 10).map((tool) => {
+            {PDF_TOOLS.map((tool) => {
               const Icon = PDF_TOOL_ICONS[tool.slug];
               return (
                 <Link
