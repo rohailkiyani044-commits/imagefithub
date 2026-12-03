@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ImageToolDef } from '../data/imageTools';
+import {
+  BG_MODEL_OPTIONS,
+  isBgModelCached,
+  type BgModelVariant,
+} from '../utils/bgModelMeta';
 import { UploadDropzone } from './UploadDropzone';
 
 const SOCIAL_PRESETS: Record<string, { w: number; h: number; label: string }> = {
@@ -110,14 +115,43 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
   const [memeBottom, setMemeBottom] = useState('BOTTOM TEXT');
   const [faviconSize, setFaviconSize] = useState(512);
   const [targetKb, setTargetKb] = useState(100);
+  const [bgModel, setBgModel] = useState<BgModelVariant>('isnet_quint8');
+  const [bgProgress, setBgProgress] = useState<number | null>(null);
+  const [bgCached, setBgCached] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const previewImgRef = useRef<HTMLImageElement | null>(null);
+  const resultUrlRef = useRef<string | null>(null);
+
+  function setManagedResultUrl(nextUrl: string | null) {
+    if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(resultUrlRef.current);
+    }
+    resultUrlRef.current = nextUrl;
+    setResultUrl(nextUrl);
+  }
 
   useEffect(() => {
-    setResultUrl(null);
+    setManagedResultUrl(null);
     setResultSize(null);
     setStatus('');
+    setBgProgress(null);
+    setErrorMessage(null);
   }, [tool.slug]);
+
+  useEffect(() => {
+    if (tool.slug === 'background-remove') {
+      isBgModelCached(bgModel).then(setBgCached).catch(() => setBgCached(false));
+    }
+  }, [tool.slug, bgModel]);
+
+  useEffect(() => {
+    return () => {
+      if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(resultUrlRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const pending = sessionStorage.getItem('ifh_pending_upload');
@@ -136,9 +170,11 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
 
   function applySourceDataUrl(dataUrl: string) {
     setSourceUrl(dataUrl);
-    setResultUrl(null);
+    setManagedResultUrl(null);
     setResultSize(null);
     setStatus('');
+    setBgProgress(null);
+    setErrorMessage(null);
     const img = new Image();
     img.onload = () => {
       setDims({ w: img.width, h: img.height });
@@ -208,10 +244,12 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
     if (!sourceUrl) return;
     setProcessing(true);
     setStatus('');
+    setErrorMessage(null);
+    setBgProgress(null);
 
+    const canvas = document.createElement('canvas');
     try {
       const img = await loadImage(sourceUrl);
-      const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas 2D context is unavailable.');
 
@@ -536,7 +574,7 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
           }
 
           if (blob) {
-            setResultUrl(URL.createObjectURL(blob));
+            setManagedResultUrl(URL.createObjectURL(blob));
             setResultSize(blob.size);
             setStatus(
               blob.size <= targetBytes
@@ -544,26 +582,31 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
                 : 'Could not reach target size — this is the smallest usable result.'
             );
           }
-          setProcessing(false);
           return;
         }
 
         case 'background-remove': {
-          setStatus('Loading AI model (first run may take ~20s)…');
-          const { removeBackground } = await import('@imgly/background-removal');
+          const selectedMeta = BG_MODEL_OPTIONS[bgModel];
+          setBgProgress(5);
+          setStatus(
+            bgCached
+              ? 'Loading cached AI model…'
+              : `Downloading ${selectedMeta.modelSizeLabel} & WASM runtime (first use)…`
+          );
+          const { runBackgroundRemoval } = await import('../utils/backgroundRemove');
           const inputBlob = await (await fetch(sourceUrl)).blob();
-          setStatus('Removing background…');
-          const resultBlob = await removeBackground(inputBlob, {
-            progress: (_key: string, current: number, total: number) => {
-              if (total) {
-                setStatus(`Processing… ${Math.round((current / total) * 100)}%`);
-              }
+          const resultBlob = await runBackgroundRemoval(inputBlob, {
+            model: bgModel,
+            onProgress: ({ stage, percent }) => {
+              setStatus(stage);
+              setBgProgress(percent);
             },
           });
-          setResultUrl(URL.createObjectURL(resultBlob));
+          setManagedResultUrl(URL.createObjectURL(resultBlob));
           setResultSize(resultBlob.size);
           setStatus('');
-          setProcessing(false);
+          setBgProgress(null);
+          isBgModelCached(bgModel).then(setBgCached).catch(() => {});
           return;
         }
 
@@ -577,13 +620,18 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
         canvas.toBlob((b) => resolve(b), mime, outQuality)
       );
       if (outBlob) {
-        setResultUrl(URL.createObjectURL(outBlob));
+        setManagedResultUrl(URL.createObjectURL(outBlob));
         setResultSize(outBlob.size);
       }
     } catch (err) {
       console.error(err);
-      setStatus(`Error: ${err instanceof Error ? err.message : 'Processing failed'}`);
+      const msg = err instanceof Error ? err.message : 'Processing failed';
+      setErrorMessage(msg);
+      setStatus('');
     } finally {
+      // Release canvas backing bitmap immediately to keep mobile memory low
+      canvas.width = 0;
+      canvas.height = 0;
       setProcessing(false);
     }
   }
@@ -1263,10 +1311,66 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
           )}
 
           {tool.slug === 'background-remove' && (
-            <p className="text-sm text-zinc-500 mb-4">
-              Runs a neural network entirely in your browser. First run downloads the
-              model (~40MB) and can take 15-30 seconds. Later runs are much faster.
-            </p>
+            <div className="mb-4 space-y-3">
+              <div>
+                <span className="text-xs font-mono uppercase tracking-widest text-zinc-400 block mb-2">
+                  AI Model Mode
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {(['isnet_quint8', 'isnet_fp16'] as const).map((variant) => {
+                    const opt = BG_MODEL_OPTIONS[variant];
+                    return (
+                      <button
+                        key={variant}
+                        type="button"
+                        disabled={processing}
+                        onClick={() => setBgModel(variant)}
+                        className={`px-3 py-2 rounded-lg text-xs font-semibold border min-h-10 transition-colors disabled:opacity-50 ${
+                          bgModel === variant
+                            ? 'bg-brand text-white border-brand'
+                            : 'bg-white text-zinc-700 border-zinc-200 hover:border-brand/40'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <p className="text-xs sm:text-sm text-zinc-500">
+                {bgCached
+                  ? 'Browser AI cache detected — ready for fast local processing with zero model re-download.'
+                  : `${BG_MODEL_OPTIONS[bgModel].description} Cached locally in your browser after first run.`}
+              </p>
+              {processing && bgProgress !== null && (
+                <div className="space-y-1.5" aria-live="polite">
+                  <div className="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-brand transition-all duration-300"
+                      style={{ width: `${bgProgress}%` }}
+                    />
+                  </div>
+                  <p className="text-xs font-mono text-zinc-500">{status}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="mb-4 p-3.5 bg-red-50 border border-red-100 rounded-2xl text-xs sm:text-sm text-red-700 flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>{errorMessage}</span>
+              <button
+                type="button"
+                onClick={runProcess}
+                disabled={processing}
+                className="px-3 py-1.5 bg-white border border-red-200 rounded-full text-xs font-semibold text-red-700 hover:bg-red-100"
+              >
+                Retry
+              </button>
+            </div>
           )}
 
           <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-3">
@@ -1291,9 +1395,11 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
               type="button"
               onClick={() => {
                 setSourceUrl(null);
-                setResultUrl(null);
+                setManagedResultUrl(null);
                 setResultSize(null);
                 setStatus('');
+                setBgProgress(null);
+                setErrorMessage(null);
               }}
               className="px-6 py-3 min-h-12 bg-white border border-zinc-200 text-zinc-700 text-sm font-semibold rounded-full hover:border-brand/40 transition-all"
             >

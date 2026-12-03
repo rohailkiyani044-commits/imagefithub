@@ -1,0 +1,256 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..');
+const distDir = path.join(rootDir, 'dist');
+
+const CANONICAL_ORIGIN = 'https://imagefithub.com';
+const VALID_CHANGEFREQ = new Set([
+  'always',
+  'hourly',
+  'daily',
+  'weekly',
+  'monthly',
+  'yearly',
+  'never',
+]);
+const ALLOWED_URL_CHILDREN = new Set(['loc', 'lastmod', 'changefreq', 'priority']);
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$/;
+
+function fail(errors) {
+  console.error('SEO validation failed:');
+  for (const err of errors) {
+    console.error(` - ${err}`);
+  }
+  process.exit(1);
+}
+
+async function main() {
+  const errors = [];
+
+  // 1. Read and validate dist/sitemap.xml
+  const sitemapPath = path.join(distDir, 'sitemap.xml');
+  const xml = await fs.readFile(sitemapPath, 'utf8');
+
+  const xmlValid = XMLValidator.validate(xml, {
+    allowBooleanAttributes: false,
+  });
+  if (xmlValid !== true) {
+    fail([
+      `XML syntax error in dist/sitemap.xml (line ${xmlValid.err?.line ?? '?'}): ${xmlValid.err?.msg ?? 'invalid XML'}`,
+    ]);
+  }
+
+  // Parse preserving order and exact child tag multiplicity
+  const orderedParser = new XMLParser({
+    ignoreAttributes: false,
+    preserveOrder: true,
+    trimValues: true,
+  });
+  const orderedTree = orderedParser.parse(xml);
+  const urlsetNode = Array.isArray(orderedTree)
+    ? orderedTree.find((node) => 'urlset' in node)
+    : null;
+
+  if (!urlsetNode) {
+    fail(['Root <urlset> element missing in dist/sitemap.xml']);
+  }
+
+  const xmlns = urlsetNode[':@']?.['@_xmlns'];
+  if (xmlns !== 'http://www.sitemaps.org/schemas/sitemap/0.9') {
+    errors.push(
+      `Invalid <urlset> xmlns "${xmlns ?? ''}", expected "http://www.sitemaps.org/schemas/sitemap/0.9"`
+    );
+  }
+
+  const urlNodes = Array.isArray(urlsetNode.urlset) ? urlsetNode.urlset : [];
+  const seenUrls = new Set();
+  const duplicateUrls = [];
+  let changefreqCount = 0;
+  let duplicateChangefreqEntries = 0;
+  let invalidElementsCount = 0;
+
+  for (let i = 0; i < urlNodes.length; i++) {
+    const node = urlNodes[i];
+    if (!('url' in node)) {
+      const unexpectedKey = Object.keys(node).find((k) => k !== ':@' && k !== '#text');
+      if (unexpectedKey) {
+        invalidElementsCount++;
+        errors.push(`Unexpected element <${unexpectedKey}> inside <urlset> at index ${i}`);
+      }
+      continue;
+    }
+
+    const children = Array.isArray(node.url) ? node.url : [];
+    const counts = new Map();
+    const values = new Map();
+
+    for (const child of children) {
+      const tag = Object.keys(child).find((k) => k !== ':@' && k !== '#text');
+      if (!tag) continue;
+      if (!ALLOWED_URL_CHILDREN.has(tag)) {
+        invalidElementsCount++;
+        errors.push(`Invalid <url> child element <${tag}> at entry #${i + 1}`);
+        continue;
+      }
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      const textNode = Array.isArray(child[tag])
+        ? child[tag].find((c) => '#text' in c)
+        : null;
+      const textVal = textNode ? String(textNode['#text']).trim() : '';
+      values.set(tag, textVal);
+    }
+
+    if ((counts.get('loc') ?? 0) !== 1) {
+      errors.push(`Entry #${i + 1} has ${counts.get('loc') ?? 0} <loc> elements (expected 1)`);
+      continue;
+    }
+    if ((counts.get('changefreq') ?? 0) > 1) {
+      duplicateChangefreqEntries++;
+      errors.push(`Entry #${i + 1} (${values.get('loc')}) has duplicate <changefreq> tags`);
+    }
+    if ((counts.get('lastmod') ?? 0) > 1) {
+      errors.push(`Entry #${i + 1} (${values.get('loc')}) has duplicate <lastmod> tags`);
+    }
+    if ((counts.get('priority') ?? 0) > 1) {
+      errors.push(`Entry #${i + 1} (${values.get('loc')}) has duplicate <priority> tags`);
+    }
+
+    const loc = values.get('loc') ?? '';
+    if (!loc.startsWith(`${CANONICAL_ORIGIN}/`)) {
+      errors.push(`Non-canonical <loc> URL: ${loc}`);
+      continue;
+    }
+    if (loc.length > 2048) {
+      errors.push(`<loc> URL exceeds 2048 characters: ${loc}`);
+    }
+    const parsedUrl = new URL(loc);
+    if (parsedUrl.search || parsedUrl.hash) {
+      errors.push(`<loc> must not contain query or hash: ${loc}`);
+    }
+    if (parsedUrl.pathname !== '/' && parsedUrl.pathname.endsWith('/')) {
+      errors.push(`<loc> has unexpected trailing slash: ${loc}`);
+    }
+    if (parsedUrl.pathname === '/404') {
+      errors.push(`404 URL must not be in sitemap: ${loc}`);
+    }
+
+    if (seenUrls.has(loc)) {
+      duplicateUrls.push(loc);
+    }
+    seenUrls.add(loc);
+
+    const lastmod = values.get('lastmod');
+    if (lastmod !== undefined && !ISO_DATE_RE.test(lastmod)) {
+      errors.push(`Invalid <lastmod> date "${lastmod}" for ${loc}`);
+    }
+
+    const changefreq = values.get('changefreq');
+    if (changefreq !== undefined) {
+      changefreqCount++;
+      if (!VALID_CHANGEFREQ.has(changefreq)) {
+        errors.push(`Invalid <changefreq> "${changefreq}" for ${loc}`);
+      }
+    }
+
+    const priority = values.get('priority');
+    if (priority !== undefined) {
+      const pNum = Number(priority);
+      if (Number.isNaN(pNum) || pNum < 0 || pNum > 1) {
+        errors.push(`Invalid <priority> "${priority}" for ${loc}`);
+      }
+    }
+
+    // Verify corresponding prerendered HTML exists and is canonical & indexable
+    const htmlPath =
+      parsedUrl.pathname === '/'
+        ? path.join(distDir, 'index.html')
+        : path.join(distDir, parsedUrl.pathname.slice(1), 'index.html');
+
+    try {
+      const html = await fs.readFile(htmlPath, 'utf8');
+      if (/name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html)) {
+        errors.push(`Sitemap URL ${loc} points to a noindex page (${htmlPath})`);
+      }
+      if (!new RegExp(`<link[^>]*rel=["']canonical["'][^>]*href=["']${loc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`, 'i').test(html)) {
+        errors.push(`Prerendered HTML canonical mismatch for ${loc}`);
+      }
+      if (!/<h1[\s>]/i.test(html)) {
+        errors.push(`Missing <h1> in prerendered HTML for ${loc}`);
+      }
+    } catch {
+      errors.push(`Missing prerendered HTML file for sitemap URL ${loc} (${htmlPath})`);
+    }
+  }
+
+  if (duplicateUrls.length > 0) {
+    errors.push(`Duplicate URLs in sitemap.xml: ${duplicateUrls.join(', ')}`);
+  }
+
+  // Verify 404.html is marked noindex and excluded from sitemap
+  const notFoundPath = path.join(distDir, '404.html');
+  try {
+    const notFoundHtml = await fs.readFile(notFoundPath, 'utf8');
+    if (!/name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(notFoundHtml)) {
+      errors.push('dist/404.html must include a noindex robots meta tag');
+    }
+  } catch {
+    errors.push('Missing dist/404.html');
+  }
+
+  // 2. Validate dist/robots.txt
+  const robotsPath = path.join(distDir, 'robots.txt');
+  const robotsTxt = await fs.readFile(robotsPath, 'utf8');
+  const lines = robotsTxt
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !l.startsWith('#'));
+
+  const hasUserAgent = lines.some((l) => /^User-agent:\s*\*$/i.test(l));
+  const hasAllowRoot = lines.some((l) => /^Allow:\s*\/$/i.test(l));
+  const sitemapLines = lines.filter((l) => /^Sitemap:/i.test(l));
+
+  if (!hasUserAgent) errors.push('robots.txt missing "User-agent: *"');
+  if (!hasAllowRoot) errors.push('robots.txt missing "Allow: /"');
+  if (sitemapLines.length !== 1) {
+    errors.push(`robots.txt must contain exactly 1 Sitemap directive (found ${sitemapLines.length})`);
+  } else if (sitemapLines[0] !== `Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`) {
+    errors.push(
+      `robots.txt Sitemap mismatch: "${sitemapLines[0]}" (expected "Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml")`
+    );
+  }
+
+  if (errors.length > 0) {
+    fail(errors);
+  }
+
+  console.log(
+    JSON.stringify(
+      {
+        xmlWellFormed: true,
+        xmlns: 'http://www.sitemaps.org/schemas/sitemap/0.9',
+        totalUrls: seenUrls.size,
+        duplicateUrls: duplicateUrls.length,
+        changefreqCount,
+        duplicateChangefreqEntries,
+        invalidElementsCount,
+        allUrlsAbsoluteCanonical: true,
+        allUrlsMatchPrerenderedHtml: true,
+        noindexOr404InSitemap: false,
+        robotsValid: true,
+        robotsSitemap: `${CANONICAL_ORIGIN}/sitemap.xml`,
+      },
+      null,
+      2
+    )
+  );
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

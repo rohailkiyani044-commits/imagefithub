@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "NODE_ENV=production node server.js",
-    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist/server && node scripts/prerender.mjs",
-    "lint": "tsc --noEmit && node --check server.js && node --check scripts/prerender.mjs"
+    "build": "NODE_ENV=production vite build && NODE_ENV=production vite build --ssr src/entry-server.tsx --outDir dist/server && node scripts/prerender.mjs",
+    "validate:seo": "node scripts/validate-seo.mjs",
+    "lint": "tsc --noEmit && node --check server.js && node --check scripts/prerender.mjs && node --check scripts/validate-seo.mjs"
   },
   "dependencies": {
     "@imgly/background-removal": "^1.7.0",
@@ -27,5 +28,8 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
+  },
+  "devDependencies": {
+    "fast-xml-parser": "^5.12.1"
   }
 }

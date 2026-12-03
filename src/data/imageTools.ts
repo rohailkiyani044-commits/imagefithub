@@ -250,7 +250,7 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
     supportedFormats: {
       input: ['PNG', 'JPG / JPEG', 'WEBP'],
       output: ['PNG (with alpha transparency)'],
-      note: 'First run downloads the ~40MB browser neural model once and caches it locally.',
+      note: 'First use downloads the compact quantized IS-Net model and CPU WebAssembly runtime once and caches them in browser storage for repeat runs.',
     },
     steps: [
       'Upload a photo with a clear foreground subject.',
@@ -261,7 +261,7 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
     faq: [
       {
         q: 'Why does the first run take 15–30 seconds?',
-        a: 'On your first use, your browser downloads and caches the AI segmentation model (~40MB) locally. Subsequent runs use the cached model and finish much faster.',
+        a: 'On your first use, your browser downloads the quantized AI segmentation model and WebAssembly runtime (with an optional High Precision FP16 mode) and saves them in Browser Cache Storage. Later runs reuse the local cache and finish much faster.',
       },
       {
         q: 'Are my photos sent to an external AI server?',

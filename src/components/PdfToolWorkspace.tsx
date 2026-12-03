@@ -60,21 +60,30 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
   const [margin, setMargin] = useState(0);
   const [startNum, setStartNum] = useState(1);
   const [numPosition, setNumPosition] = useState('bottom-center');
+  const [progressText, setProgressText] = useState('');
+  const outputsRef = useRef<OutputFile[]>([]);
 
   const acceptAttr = tool.accept === 'pdf' ? 'application/pdf' : 'image/*';
 
   function clearOutputs() {
-    outputs.forEach((o) => URL.revokeObjectURL(o.url));
+    outputsRef.current.forEach((o) => URL.revokeObjectURL(o.url));
+    outputsRef.current = [];
     setOutputs([]);
     setExtractedText(null);
     setError(null);
+    setProgressText('');
   }
 
   useEffect(() => {
     setFiles([]);
     clearOutputs();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool.slug]);
+
+  useEffect(() => {
+    return () => {
+      outputsRef.current.forEach((o) => URL.revokeObjectURL(o.url));
+    };
+  }, []);
 
   function handleSelect(fileList: FileList | null) {
     if (!fileList?.length) return;
@@ -87,9 +96,10 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
     setProcessing(true);
     clearOutputs();
 
+    let generated: OutputFile[] = [];
+
     try {
       const { PDFDocument, degrees, rgb, StandardFonts } = await import('pdf-lib');
-      const generated: OutputFile[] = [];
 
       const pushOutput = (
         data: Uint8Array | string,
@@ -131,7 +141,10 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
             canvas.width = bitmap.width;
             canvas.height = bitmap.height;
             canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+            bitmap.close();
             const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+            canvas.width = 0;
+            canvas.height = 0;
             embedded = await doc.embedJpg(jpgDataUrl);
           }
 
@@ -174,6 +187,7 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
           if (tool.slug === 'extract-text') {
             let fullText = '';
             for (let p = 1; p <= pdfDoc.numPages; p++) {
+              setProgressText(`Reading page ${p} of ${pdfDoc.numPages}…`);
               const page = await pdfDoc.getPage(p);
               const content = await page.getTextContent();
               const pageText = content.items
@@ -185,6 +199,7 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
             pushOutput(fullText, 'extracted-text.txt', 'text/plain');
           } else {
             for (let p = 1; p <= pdfDoc.numPages; p++) {
+              setProgressText(`Rendering page ${p} of ${pdfDoc.numPages}…`);
               const page = await pdfDoc.getPage(p);
               const viewport = page.getViewport({ scale });
               const canvas = document.createElement('canvas');
@@ -206,6 +221,8 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
                   });
                 }
               }
+              canvas.width = 0;
+              canvas.height = 0;
             }
           }
         } else {
@@ -276,14 +293,18 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
         }
       }
 
+      outputsRef.current = generated;
       setOutputs(generated);
     } catch (err) {
+      generated.forEach((o) => URL.revokeObjectURL(o.url));
+      generated = [];
       setError(
         err instanceof Error
           ? err.message
           : 'Something went wrong processing your file.'
       );
     } finally {
+      setProgressText('');
       setProcessing(false);
     }
   }
@@ -468,7 +489,7 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
               className="btn-3d inline-flex justify-center items-center gap-2 bg-brand text-white font-semibold rounded-full px-8 py-3.5 disabled:opacity-60"
             >
               {processing ? <LoaderCircle className="size-4 animate-spin" /> : null}
-              {processing ? 'Processing…' : `Run ${tool.name}`}
+              {processing ? progressText || 'Processing…' : `Run ${tool.name}`}
             </button>
             <button
               type="button"

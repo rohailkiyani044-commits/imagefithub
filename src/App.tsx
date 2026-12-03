@@ -1,56 +1,64 @@
-import { useEffect } from 'react';
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { BlogIndexPage } from './pages/BlogIndexPage';
-import { BlogPostPage } from './pages/BlogPostPage';
-import { HomePage } from './pages/HomePage';
-import { ImageToolPage } from './pages/ImageToolPage';
-import { PdfIndexPage } from './pages/PdfIndexPage';
-import { PdfToolPage } from './pages/PdfToolPage';
+import { Suspense } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { Footer } from './components/Footer';
+import { Navbar } from './components/Navbar';
+import { ScrollAndHashRedirect } from './components/ScrollAndHashRedirect';
 import {
-  AboutPage,
-  ContactPage,
-  NotFoundPage,
-  PrivacyPage,
-  TermsPage,
-} from './pages/StaticPages';
-import { ToolsIndexPage } from './pages/ToolsIndexPage';
+  AboutPageLazy,
+  BlogIndexPageLazy,
+  BlogPostPageLazy,
+  ContactPageLazy,
+  HomePageLazy,
+  ImageToolPageLazy,
+  NotFoundPageLazy,
+  PdfIndexPageLazy,
+  PdfToolPageLazy,
+  PrivacyPageLazy,
+  TermsPageLazy,
+  ToolsIndexPageLazy,
+} from './routeLoaders';
 
-function ScrollAndHashRedirect() {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (window.location.hash.startsWith('#/')) {
-        const cleanPath = window.location.hash.slice(1);
-        navigate(cleanPath, { replace: true });
-        return;
-      }
-      window.scrollTo(0, 0);
-    }
-  }, [pathname, navigate]);
-
-  return null;
+function PageLoadingFallback() {
+  return (
+    <div className="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
+      <Navbar />
+      <main className="flex-1 grid place-items-center px-6 py-24">
+        <div
+          className="flex flex-col items-center gap-3 text-zinc-500"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="size-8 rounded-full border-2 border-zinc-200 border-t-brand animate-spin" />
+          <span className="text-xs font-mono uppercase tracking-widest">
+            Loading tool…
+          </span>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
 }
 
 export function App() {
   return (
     <>
       <ScrollAndHashRedirect />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/tools" element={<ToolsIndexPage />} />
-        <Route path="/tools/:slug" element={<ImageToolPage />} />
-        <Route path="/pdf" element={<PdfIndexPage />} />
-        <Route path="/pdf/:slug" element={<PdfToolPage />} />
-        <Route path="/blog" element={<BlogIndexPage />} />
-        <Route path="/blog/:slug" element={<BlogPostPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <Routes>
+          <Route path="/" element={<HomePageLazy />} />
+          <Route path="/tools" element={<ToolsIndexPageLazy />} />
+          <Route path="/tools/:slug" element={<ImageToolPageLazy />} />
+          <Route path="/pdf" element={<PdfIndexPageLazy />} />
+          <Route path="/pdf/:slug" element={<PdfToolPageLazy />} />
+          <Route path="/blog" element={<BlogIndexPageLazy />} />
+          <Route path="/blog/:slug" element={<BlogPostPageLazy />} />
+          <Route path="/about" element={<AboutPageLazy />} />
+          <Route path="/contact" element={<ContactPageLazy />} />
+          <Route path="/privacy" element={<PrivacyPageLazy />} />
+          <Route path="/terms" element={<TermsPageLazy />} />
+          <Route path="*" element={<NotFoundPageLazy />} />
+        </Routes>
+      </Suspense>
     </>
   );
 }

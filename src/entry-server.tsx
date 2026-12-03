@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
-import { App } from './App';
+import { AppServer } from './AppServer';
 import { renderSeoHeadTags } from './components/SeoHead';
 import {
   generateSitemapXml,
@@ -16,7 +16,7 @@ export function render(url: string) {
   const appHtml = renderToString(
     <StrictMode>
       <StaticRouter location={pathname}>
-        <App />
+        <AppServer />
       </StaticRouter>
     </StrictMode>
   );
