@@ -88,7 +88,30 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
   function handleSelect(fileList: FileList | null) {
     if (!fileList?.length) return;
     clearOutputs();
-    setFiles(tool.multiple ? Array.from(fileList) : [fileList[0]]);
+    const chosen = tool.multiple ? Array.from(fileList) : [fileList[0]];
+    if (chosen.some((f) => f.size === 0)) {
+      setFiles([]);
+      setError('One or more selected files are empty (0 bytes) and cannot be processed.');
+      return;
+    }
+    const invalid = chosen.find((f) => {
+      if (tool.accept === 'pdf') {
+        const isPdfMime = f.type === 'application/pdf';
+        const isPdfExt = f.name.toLowerCase().endsWith('.pdf');
+        return !isPdfMime && !isPdfExt;
+      }
+      return Boolean(f.type && !f.type.startsWith('image/'));
+    });
+    if (invalid) {
+      setFiles([]);
+      setError(
+        tool.accept === 'pdf'
+          ? `Unsupported file "${invalid.name}". Please choose a valid PDF (.pdf) file.`
+          : `Unsupported file "${invalid.name}". Please choose a PNG, JPG, or WEBP image.`
+      );
+      return;
+    }
+    setFiles(chosen);
   }
 
   async function runTool() {
@@ -319,7 +342,10 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
         accept={acceptAttr}
         multiple={tool.multiple}
         className="hidden"
-        onChange={(e) => handleSelect(e.target.files)}
+        onChange={(e) => {
+          handleSelect(e.target.files);
+          e.target.value = '';
+        }}
       />
 
       {files.length > 0 ? (
@@ -541,22 +567,32 @@ export function PdfToolWorkspace({ tool }: { tool: PdfToolDef }) {
           )}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="w-full border-2 border-dashed border-zinc-300 hover:border-brand rounded-2xl py-14 sm:py-20 flex flex-col items-center gap-3 transition-colors"
-        >
-          <span className="icon-3d size-16 rounded-2xl bg-brand/10 text-brand grid place-items-center">
-            <Upload className="size-8" />
-          </span>
-          <span className="text-lg font-bold">
-            Select {tool.accept === 'pdf' ? 'PDF' : 'image'}
-            {tool.multiple ? 's' : ''}
-          </span>
-          <span className="text-sm text-zinc-500">
-            Files stay on your device — nothing is uploaded.
-          </span>
-        </button>
+        <div>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="w-full border-2 border-dashed border-zinc-300 hover:border-brand rounded-2xl py-14 sm:py-20 flex flex-col items-center gap-3 transition-colors"
+          >
+            <span className="icon-3d size-16 rounded-2xl bg-brand/10 text-brand grid place-items-center">
+              <Upload className="size-8" />
+            </span>
+            <span className="text-lg font-bold">
+              Select {tool.accept === 'pdf' ? 'PDF' : 'image'}
+              {tool.multiple ? 's' : ''}
+            </span>
+            <span className="text-sm text-zinc-500">
+              Files are processed in your browser without server uploads.
+            </span>
+          </button>
+          {error && (
+            <p
+              role="alert"
+              className="mt-4 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-center"
+            >
+              {error}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

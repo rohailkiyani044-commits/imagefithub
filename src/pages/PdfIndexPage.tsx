@@ -23,8 +23,8 @@ export function PdfIndexPage() {
             Every PDF tool you need
           </h1>
           <p className="text-lg text-zinc-500">
-            {PDF_TOOLS.length} free PDF tools that run 100% in your browser. No
-            uploads, no signup, no limits.
+            {PDF_TOOLS.length} free PDF tools that run locally in your browser.
+            No server uploads and no account signup required.
           </p>
         </header>
 

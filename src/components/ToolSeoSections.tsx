@@ -1,14 +1,24 @@
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import type { ImageToolDef, SupportedFormats, ToolFaq } from '../data/imageTools';
+import type {
+  ImageToolDef,
+  SupportedFormats,
+  ToolFaq,
+  ToolTroubleshootingItem,
+  ToolUseCase,
+} from '../data/imageTools';
 import type { PdfToolDef } from '../data/pdfTools';
 
 interface ToolSeoSectionsProps {
   name: string;
   overview: string;
+  howItWorks?: string;
   features: string[];
   supportedFormats: SupportedFormats;
   steps: string[];
+  useCases?: ToolUseCase[];
+  limitations?: string[];
+  troubleshooting?: ToolTroubleshootingItem[];
   faq: ToolFaq[];
   relatedTitle: string;
   relatedItems: Array<{
@@ -31,9 +41,13 @@ interface ToolSeoSectionsProps {
 export function ToolSeoSections({
   name,
   overview,
+  howItWorks,
   features,
   supportedFormats,
   steps,
+  useCases,
+  limitations,
+  troubleshooting,
   faq,
   relatedTitle,
   relatedItems,
@@ -46,7 +60,18 @@ export function ToolSeoSections({
         <h2 className="text-2xl font-extrabold tracking-tight mb-4">
           About {name}
         </h2>
-        <p className="text-zinc-600 leading-relaxed mb-8">{overview}</p>
+        <p className="text-zinc-600 leading-relaxed mb-6">{overview}</p>
+
+        {howItWorks && (
+          <div className="mb-8 p-5 sm:p-6 bg-zinc-50 border border-zinc-200/80 rounded-2xl">
+            <h3 className="text-sm font-bold uppercase tracking-widest text-zinc-600 mb-2">
+              How it works &amp; file privacy
+            </h3>
+            <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
+              {howItWorks}
+            </p>
+          </div>
+        )}
 
         <div className="grid sm:grid-cols-2 gap-6">
           <div className="p-6 bg-zinc-50 border border-zinc-100 rounded-2xl">
@@ -104,6 +129,63 @@ export function ToolSeoSections({
           ))}
         </ol>
       </section>
+
+      {useCases && useCases.length > 0 && (
+        <section className="mt-16 max-w-4xl mx-auto">
+          <h2 className="text-2xl font-extrabold tracking-tight mb-6">
+            Practical examples &amp; use cases
+          </h2>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {useCases.map((uc) => (
+              <div
+                key={uc.title}
+                className="p-5 bg-white border border-zinc-200/80 rounded-2xl"
+              >
+                <h3 className="font-bold text-zinc-900 text-base mb-1.5">
+                  {uc.title}
+                </h3>
+                <p className="text-sm text-zinc-600 leading-relaxed">{uc.detail}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {limitations && limitations.length > 0 && (
+        <section className="mt-16 max-w-4xl mx-auto">
+          <h2 className="text-2xl font-extrabold tracking-tight mb-4">
+            Limitations &amp; file-size notes
+          </h2>
+          <ul className="space-y-2.5 p-6 bg-zinc-50 border border-zinc-200/80 rounded-2xl list-disc pl-10 text-sm sm:text-base text-zinc-600">
+            {limitations.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {troubleshooting && troubleshooting.length > 0 && (
+        <section className="mt-16 max-w-4xl mx-auto">
+          <h2 className="text-2xl font-extrabold tracking-tight mb-6">
+            Common problems &amp; solutions
+          </h2>
+          <div className="space-y-3">
+            {troubleshooting.map((item) => (
+              <div
+                key={item.problem}
+                className="p-5 bg-white border border-zinc-200/80 rounded-2xl"
+              >
+                <h3 className="font-bold text-zinc-900 text-sm sm:text-base mb-1">
+                  {item.problem}
+                </h3>
+                <p className="text-sm text-zinc-600 leading-relaxed">
+                  {item.solution}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mt-16 max-w-4xl mx-auto">
         <h2 className="text-2xl font-extrabold tracking-tight mb-8">

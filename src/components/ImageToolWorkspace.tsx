@@ -315,6 +315,8 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
         case 'compress':
           canvas.width = img.width;
           canvas.height = img.height;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0);
           mime = 'image/jpeg';
           outQuality = quality / 100;
@@ -1574,6 +1576,8 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
               type="button"
               onClick={() => {
                 setSourceUrl(null);
+                setSourceSize(null);
+                setDims(null);
                 setManagedResultUrl(null);
                 setResultSize(null);
                 setStatus('');

@@ -49,7 +49,10 @@ export function UploadDropzone({
         type="file"
         accept={accept}
         className="hidden"
-        onChange={(e) => handleFiles(e.target.files)}
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = '';
+        }}
       />
       <div className="bg-white rounded-xl py-16 flex flex-col items-center justify-center border border-zinc-100 shadow-sm">
         <div className="upload-icon size-12 bg-zinc-50 rounded-lg border border-zinc-200 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">

@@ -119,7 +119,7 @@ export function HomePage() {
             },
             {
               title: 'Fast browser workflow',
-              body: 'Instant local processing with real-time previews directly inside your browser — no server queues and no waiting.',
+              body: 'Local browser processing with real-time previews directly on your device — no server queues for standard edits.',
             },
           ].map((item) => (
             <div key={item.title} className="tile-3d rounded-2xl p-5">

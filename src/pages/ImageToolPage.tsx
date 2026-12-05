@@ -7,30 +7,14 @@ import { mapImageRelated, ToolSeoSections } from '../components/ToolSeoSections'
 import { getImageTool, getRelatedImageTools } from '../data/imageTools';
 import { getPdfTool } from '../data/pdfTools';
 import { getSeoForPath } from '../data/routes';
+import { NotFoundPage } from './StaticPages';
 
 export function ImageToolPage() {
   const { slug } = useParams<{ slug: string }>();
   const tool = getImageTool(slug);
 
   if (!tool) {
-    return (
-      <div className="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
-        <SeoHead seo={getSeoForPath(`/tools/${slug ?? ''}`)} />
-        <Navbar />
-        <div className="flex-1 grid place-items-center px-6 py-24">
-          <div className="text-center">
-            <h1 className="text-3xl font-extrabold mb-2">Tool not found</h1>
-            <p className="text-zinc-500 mb-6">
-              The requested image tool does not exist.
-            </p>
-            <Link to="/tools" className="text-brand font-semibold hover:underline">
-              Back to all image tools →
-            </Link>
-          </div>
-        </div>
-        <Footer />
-      </div>
-    );
+    return <NotFoundPage />;
   }
 
   const related = getRelatedImageTools(tool.slug, 4);
@@ -81,9 +65,13 @@ export function ImageToolPage() {
         <ToolSeoSections
           name={tool.name}
           overview={tool.overview}
+          howItWorks={tool.howItWorks}
           features={tool.features}
           supportedFormats={tool.supportedFormats}
           steps={tool.steps}
+          useCases={tool.useCases}
+          limitations={tool.limitations}
+          troubleshooting={tool.troubleshooting}
           faq={tool.faq}
           relatedTitle="Related image tools"
           relatedItems={mapImageRelated(related)}

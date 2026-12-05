@@ -430,7 +430,7 @@ export const BLOG_POSTS: BlogPost[] = [
       heading: 'Conclusion & Quick Export Checklist',
       paragraphs: [
         'Matching each platform’s native aspect ratio, honoring central safe zones, and exporting at sensible JPG (80%–85%) or PNG settings keeps photos sharp across desktop monitors and mobile feeds alike.',
-        'You can prepare every size right in your browser with ImageFitHub — zero uploads and instant download comparisons.',
+        'You can prepare every size right in your browser with ImageFitHub — local processing with before-and-after file size comparisons.',
       ],
       links: [
         { label: 'Resize & Export JPG/WEBP/PNG', to: '/tools/resize' },

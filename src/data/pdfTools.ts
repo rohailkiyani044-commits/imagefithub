@@ -1,4 +1,9 @@
-import type { SupportedFormats, ToolFaq } from './imageTools';
+import type {
+  SupportedFormats,
+  ToolFaq,
+  ToolTroubleshootingItem,
+  ToolUseCase,
+} from './imageTools';
 
 export interface PdfToolDef {
   slug: string;
@@ -14,9 +19,13 @@ export interface PdfToolDef {
   color: string;
   bg: string;
   overview: string;
+  howItWorks?: string;
   features: string[];
   supportedFormats: SupportedFormats;
   steps: string[];
+  useCases?: ToolUseCase[];
+  limitations?: string[];
+  troubleshooting?: ToolTroubleshootingItem[];
   faq: ToolFaq[];
   relatedImageSlugs?: string[];
 }
@@ -38,7 +47,9 @@ export const PDF_TOOLS: PdfToolDef[] = [
     color: 'text-rose-600',
     bg: 'bg-rose-50',
     overview:
-      'Need to fill out a form, sign an agreement, highlight key clauses, insert a logo, or rearrange scanned pages without installing desktop software or uploading private files? ImageFitHub Edit PDF gives you a full browser-based document workspace powered locally by PDF.js and pdf-lib. New text is added cleanly as customizable text overlays on top of existing pages rather than rewriting original embedded PDF text streams, and Whiteout places an opaque visual cover box rather than permanent cryptographic redaction.',
+      'Need to fill out a form, sign an agreement, highlight key clauses, insert a logo, or rearrange scanned pages without installing desktop software or uploading files to an external editor? ImageFitHub Edit PDF gives you a browser-based document workspace powered locally by PDF.js and pdf-lib. New text is added cleanly as customizable text overlays on top of existing pages rather than rewriting original embedded PDF text streams, and Whiteout places an opaque visual cover box rather than permanent cryptographic redaction.',
+    howItWorks:
+      'Your browser lazy-loads PDF.js to render crisp interactive page previews on canvas while keeping page edits, rotation changes, drawn signatures, inserted images, shapes, and text overlays in an undoable client-side state stack. When exporting, pdf-lib assembles the updated page sequence and embeds overlays into a downloadable PDF without transmitting your file to a server.',
     features: [
       'Add movable, resizable text overlays with Helvetica, Times Roman, and Courier fonts, bold/italic, colors, and alignment',
       'Draw or upload reusable signatures and insert PNG, JPG, or WEBP images anywhere on any page',
@@ -48,13 +59,46 @@ export const PDF_TOOLS: PdfToolDef[] = [
     supportedFormats: {
       input: ['PDF (.pdf)', 'PNG / JPG / WEBP images & signatures'],
       output: ['PDF (.pdf)'],
-      note: 'All rendering and PDF assembly runs 100% locally in your browser. Added text sits cleanly as an overlay; whiteout covers visually and is not cryptographic redaction.',
+      note: 'All rendering and PDF assembly runs locally in your browser. Added text sits cleanly as an overlay; whiteout covers visually and is not cryptographic redaction.',
     },
     steps: [
-      'Drop or select a PDF document from your device (stays 100% offline in your browser).',
+      'Drop or select an unencrypted PDF document from your device.',
       'Pick a tool from the toolbar: Add Text, Highlight, Draw, Shapes, Whiteout, Signature, or Insert Image.',
       'Drag to position or resize overlays, rotate/reorder/duplicate/delete pages in the page sidebar, and use Undo/Redo anytime.',
-      'Click Export & Download PDF to save your edited document immediately.',
+      'Click Export & Download PDF to save your updated document.',
+    ],
+    useCases: [
+      {
+        title: 'Signing contracts & forms',
+        detail: 'Draw a signature with mouse, trackpad, or touch and place date or name overlays onto agreements without printing.',
+      },
+      {
+        title: 'Cleaning & reorganizing packets',
+        detail: 'Delete blank scanned pages, rotate sideways sheets, reorder appendices, and add footer page numbers in one pass.',
+      },
+      {
+        title: 'Reviewing & marking up drafts',
+        detail: 'Use translucent highlights, underlines, arrows, and shapes to call out edits on proofs before exporting.',
+      },
+    ],
+    limitations: [
+      'Added text creates a new overlay layer above the page rather than editing or reflowing existing embedded PDF paragraphs.',
+      'Whiteout draws a solid white cover rectangle visually over text—it does not cryptographically scrub underlying text streams for classified redaction.',
+      'Encrypted or owner-locked PDFs that restrict editing cannot be opened until unlocked first; very long PDFs with high-resolution scans depend on available browser RAM.',
+    ],
+    troubleshooting: [
+      {
+        problem: 'Cannot click into existing PDF sentences to backspace words',
+        solution: 'Browser PDF editors overlay new elements rather than mutating source text streams. Cover the old word with Whiteout and place a new Text overlay neatly over it.',
+      },
+      {
+        problem: 'Signature looks pixelated when scaled up',
+        solution: 'Draw your signature larger across the signature pad or upload a crisp high-resolution transparent PNG signature instead.',
+      },
+      {
+        problem: 'Large multi-page document feels slow when rendering thumbnails',
+        solution: 'Split long binders first with Split PDF, edit the required chapter pages, then recombine using Merge PDF.',
+      },
     ],
     faq: [
       {
@@ -67,7 +111,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
       },
       {
         q: 'Are my PDF documents or signatures uploaded to any server?',
-        a: 'Never. Every page preview, signature drawing, annotation, and final PDF export happens completely locally inside your browser.',
+        a: 'No. Page previews, signature drawing, annotations, and final PDF assembly run locally inside your browser memory.',
       },
       {
         q: 'Can I sign a PDF on my phone or touchscreen laptop?',
@@ -82,42 +126,77 @@ export const PDF_TOOLS: PdfToolDef[] = [
     h1: 'Merge PDF Files Online — Free PDF Combiner',
     tagline: 'Combine several PDFs into one file.',
     description:
-      'Join multiple PDF documents into a single file in the order you choose. Fast, private and completely free.',
+      'Join multiple PDF documents into a single file in the order you choose directly in your browser.',
     seoTitle: 'Merge PDF Online Free — Combine Multiple PDFs | ImageFitHub',
     seoDescription:
-      'Combine two or more PDF files into one document directly in your browser. Zero server uploads, no page limits, and instant download with no signup.',
+      'Combine two or more PDF files into one document directly in your browser. Zero server uploads, local file assembly, and free download with no signup.',
     category: 'Organize',
     accept: 'pdf',
     multiple: true,
     color: 'text-rose-600',
     bg: 'bg-rose-50',
     overview:
-      'Combine contracts, invoices, school packets, or scanned chapters into a single clean PDF without uploading sensitive documents to third-party servers. ImageFitHub Merge PDF copies every page cleanly at full fidelity directly in your browser.',
+      'Combine contracts, invoices, school packets, or scanned chapters into a single clean PDF without uploading documents to external servers. ImageFitHub Merge PDF copies pages cleanly at full vector and font fidelity directly inside your browser.',
+    howItWorks:
+      'When you click Run Merge PDF, your browser lazy-loads pdf-lib, reads each selected file buffer in order, copies every page resource into one fresh PDFDocument container, and generates a downloadable merged.pdf Blob entirely in client memory.',
     features: [
-      'Select two or more PDF documents at once in any size',
-      'Preserves original page dimensions, fonts, vector graphics, and links',
-      '100% client-side merging — confidential files never leave your device',
-      'Instant download as merged.pdf with zero watermarks',
+      'Select two or more PDF documents at once directly in your browser',
+      'Preserves original page dimensions, selectable text, fonts, and vector graphics',
+      'Client-side page assembly — documents stay on your device without server queues',
+      'Download merged.pdf with zero watermarks added',
     ],
     supportedFormats: {
-      input: ['PDF (.pdf, multiple files)'],
+      input: ['PDF (.pdf, multiple unencrypted files)'],
       output: ['PDF (.pdf)'],
       note: 'Merges standard unencrypted PDF documents cleanly in selection order.',
     },
     steps: [
       'Select two or more PDF files from your device.',
-      'Verify the listed files and their sizes (they merge in listed order).',
+      'Verify the listed files and their sizes (pages combine in the displayed order).',
       'Click Run Merge PDF to combine all pages into one document.',
-      'Download your merged.pdf file immediately.',
+      'Download your merged.pdf file.',
+    ],
+    useCases: [
+      {
+        title: 'Combining contracts and exhibits',
+        detail: 'Join a main agreement PDF with signed signature pages, receipts, and ID scans into a single submission file.',
+      },
+      {
+        title: 'Assembling monthly accounting packets',
+        detail: 'Bundle separate PDF invoices and bank statements in chronological order for bookkeeping.',
+      },
+      {
+        title: 'Merging exported slides and handouts',
+        detail: 'Combine multiple slide decks or homework PDFs into one continuous packet before printing.',
+      },
+    ],
+    limitations: [
+      'Maximum combined file size and page count depend on your device’s available browser memory—very large high-DPI scan binders may slow down or exceed mobile RAM caps.',
+      'Password-protected or DRM-encrypted PDFs cannot be parsed or merged until unlocked first.',
+      'Interactive form state (AcroForms) and document-level bookmark trees may flatten or omit cross-file links during standard page copying.',
+    ],
+    troubleshooting: [
+      {
+        problem: 'Merge fails with an encryption or parse error',
+        solution: 'One of the selected PDFs is password-locked or malformed. Print or re-save an unencrypted copy before adding it to Merge PDF.',
+      },
+      {
+        problem: 'Pages ended up in the wrong order after merging',
+        solution: 'Open the merged file in Edit PDF to drag pages into the exact order you want, or select files again in sequence.',
+      },
+      {
+        problem: 'Combined PDF is too large to email',
+        solution: 'Run merged.pdf through Compress PDF for structural optimization, or convert heavy scan pages via PDF to JPG + Image Compressor + JPG to PDF.',
+      },
     ],
     faq: [
       {
         q: 'Are my PDFs uploaded to a server when merging?',
-        a: 'No. Merging runs completely inside your browser using client-side PDF processing, so private contracts and records stay on your device.',
+        a: 'No. Merging runs locally inside your browser using client-side pdf-lib processing, so contracts and records stay on your device.',
       },
       {
         q: 'How many PDF files can I merge at once?',
-        a: 'There is no artificial file count limit — you can combine as many PDFs as your device memory supports.',
+        a: 'There is no fixed page-count quota on our end, though very large multi-hundred-megabyte batches are bounded by your browser and device RAM.',
       },
       {
         q: 'Need to trim unwanted pages after merging?',
@@ -141,12 +220,12 @@ export const PDF_TOOLS: PdfToolDef[] = [
     color: 'text-amber-600',
     bg: 'bg-amber-50',
     overview:
-      'Need just chapters 3–5 from a 100-page report, or a single signature page from a contract? ImageFitHub Split PDF lets you specify an exact start and end page number and save that range as a crisp standalone PDF in seconds.',
+      'Need just chapters 3–5 from a 100-page report, or a single signature page from a contract? ImageFitHub Split PDF lets you specify an exact start and end page number and save that range as a standalone PDF directly in your browser.',
     features: [
       'Exact From page and To page range inputs',
       'Copies only the chosen pages without altering vector clarity or text searchability',
-      'Private in-browser extraction — sensitive documents stay offline',
-      'Instant download named with your exact page range (e.g., pages-2-5.pdf)',
+      'Local in-browser extraction — documents stay on your device',
+      'Direct download named with your exact page range (e.g., pages-2-5.pdf)',
     ],
     supportedFormats: {
       input: ['PDF (.pdf)'],
@@ -190,12 +269,12 @@ export const PDF_TOOLS: PdfToolDef[] = [
     color: 'text-red-600',
     bg: 'bg-red-50',
     overview:
-      'Clean up scanned packets, remove trailing blank sheets, or strip confidential appendices before sharing a document. ImageFitHub Remove Pages deletes your specified page range cleanly while keeping every remaining page untouched.',
+      'Clean up scanned packets, remove trailing blank sheets, or strip extra appendices before sharing a document. ImageFitHub Remove Pages deletes your specified page range cleanly while keeping every remaining page untouched.',
     features: [
-      'Delete a single page or a contiguous range of pages in one click',
+      'Delete a single page or a contiguous range of pages in one pass',
       'Preserves text layers, vector formatting, and layout on all kept pages',
-      'Runs 100% locally in your browser for document confidentiality',
-      'Zero watermarks or page-count caps',
+      'Runs locally in your browser without file uploads',
+      'Clean download with zero added watermarks',
     ],
     supportedFormats: {
       input: ['PDF (.pdf)'],
@@ -232,7 +311,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
       'Fix sideways or upside-down scans by rotating all pages of your PDF at once.',
     seoTitle: 'Rotate PDF Online Free — Fix Sideways PDF Scans | ImageFitHub',
     seoDescription:
-      'Rotate PDF pages 90°, 180°, or 270° clockwise directly in your browser and save permanently. Fast, private, and free with no signup required.',
+      'Rotate PDF pages 90°, 180°, or 270° clockwise directly in your browser and save permanently. Local and free with no signup required.',
     category: 'Edit',
     accept: 'pdf',
     multiple: false,
@@ -243,8 +322,8 @@ export const PDF_TOOLS: PdfToolDef[] = [
     features: [
       'Rotate pages 90° clockwise, 180° (upside down), or 270° clockwise',
       'Saves permanent page orientation into the output PDF file',
-      'Instant non-destructive rotation — text remains sharp and selectable',
-      'Processes locally in your browser without uploading private scans',
+      'Non-destructive metadata rotation — text remains sharp and selectable',
+      'Processes locally in your browser without uploading scans',
     ],
     supportedFormats: {
       input: ['PDF (.pdf)'],
@@ -282,14 +361,16 @@ export const PDF_TOOLS: PdfToolDef[] = [
       'Convert JPG, PNG or WEBP images into one PDF, one image per page, with optional page margins.',
     seoTitle: 'JPG to PDF Converter Online Free — Images to PDF | ImageFitHub',
     seoDescription:
-      'Convert JPG, PNG, and WEBP images into a single multi-page PDF online. Choose Fit to image, A4, or US Letter page size and custom margins—100% free.',
+      'Convert JPG, PNG, and WEBP images into a single multi-page PDF online. Choose Fit to image, A4, or US Letter page size and custom margins in your browser.',
     category: 'Convert',
     accept: 'image',
     multiple: true,
     color: 'text-emerald-600',
     bg: 'bg-emerald-50',
     overview:
-      'Turn receipts, scanned homework, photo portfolios, or PNG slides into one clean PDF document. ImageFitHub JPG to PDF accepts multiple JPG, PNG, or WEBP images at once and lets you choose Fit to image, A4, or US Letter sizing with adjustable point margins.',
+      'Turn receipts, scanned homework, photo portfolios, or PNG slides into one clean PDF document directly in your browser. ImageFitHub JPG to PDF accepts multiple JPG, PNG, or WEBP images at once and lets you choose Fit to image, A4, or US Letter sizing with adjustable point margins.',
+    howItWorks:
+      'Your browser lazy-loads pdf-lib, embeds native JPG and PNG byte streams (automatically rasterizing WEBP/AVIF images via canvas into PNG first), creates one PDF page per image sized either to the image pixel dimensions or standard portrait A4 / US Letter sheets, and builds images.pdf locally.',
     features: [
       'Batch-convert multiple JPG, PNG, or WEBP images into one PDF',
       'Page size options: Fit to image, standard A4, or US Letter',
@@ -299,22 +380,55 @@ export const PDF_TOOLS: PdfToolDef[] = [
     supportedFormats: {
       input: ['JPG / JPEG', 'PNG', 'WEBP', 'AVIF (multiple)'],
       output: ['PDF (.pdf)'],
-      note: 'Embeds PNG and JPG natively and converts other browser image types seamlessly.',
+      note: 'Embeds PNG and JPG bytes directly and converts other browser image types via canvas.',
     },
     steps: [
-      'Select one or more JPG, PNG, or WEBP images.',
+      'Select one or more JPG, PNG, or WEBP images in order.',
       'Pick a Page size (Fit to image, A4, or US Letter) and set your Margin in points.',
       'Click Run JPG to PDF to compile all images into one document.',
       'Download images.pdf.',
     ],
+    useCases: [
+      {
+        title: 'Expense receipts & scanned paperwork',
+        detail: 'Bundle multiple phone photos of invoices or forms onto uniform US Letter or A4 pages for submission.',
+      },
+      {
+        title: 'Portfolio & design slide exports',
+        detail: 'Use Fit to image with 0pt margin to preserve exact slide aspect ratios page by page.',
+      },
+      {
+        title: 'ID front-and-back sheets',
+        detail: 'Combine front and back images cleanly into a single document ready for verification portals.',
+      },
+    ],
+    limitations: [
+      'Embedding large uncompressed camera photos or PNGs yields a proportionally large PDF and uses device RAM; resize or compress images beforehand for lightweight packets.',
+      'A4 and US Letter modes use portrait page framing; very wide landscape images scale proportionally within the portrait width unless using Fit to image.',
+      'Raw camera files or HEIC photos not supported natively by your browser must be converted to JPG/PNG before uploading.',
+    ],
+    troubleshooting: [
+      {
+        problem: 'Resulting images.pdf is too many megabytes to upload or email',
+        solution: 'Large smartphone photos embed at full resolution. Shrink images first in Image Resizer or Image Compressor before creating the PDF.',
+      },
+      {
+        problem: 'Landscape image looks small on an A4 or US Letter page',
+        solution: 'Switch Page size to Fit to image so each page automatically adopts the exact width and height ratio of that photo.',
+      },
+      {
+        problem: 'Pages appear in the wrong sequence',
+        solution: 'Adjust page sequence after creation using Edit PDF’s page sidebar reorder arrows.',
+      },
+    ],
     faq: [
       {
         q: 'Can I mix PNG and JPG images in the same PDF?',
-        a: 'Yes! You can select JPG, PNG, WEBP, or a mix of formats together and every image becomes a crisp page in the combined PDF.',
+        a: 'Yes! You can select JPG, PNG, WEBP, or a mix of formats together and every image becomes a page in the combined PDF.',
       },
       {
         q: 'What is the difference between Fit to image and A4 / US Letter?',
-        a: 'Fit to image sizes each PDF page to match that image dimensions, while A4 and US Letter place every image centered onto uniform print-ready pages.',
+        a: 'Fit to image sizes each PDF page to match that image dimensions, while A4 and US Letter place every image centered onto uniform print-ready sheets.',
       },
       {
         q: 'Need to shrink your images before converting to PDF?',
@@ -332,7 +446,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
       'Render each page of a PDF into a high quality JPG image you can download individually.',
     seoTitle: 'PDF to JPG Converter Online Free — Render PDF Pages | ImageFitHub',
     seoDescription:
-      'Convert every page of a PDF into crisp JPG images in your browser. Choose 1x to 4x render quality scale and download each page privately with zero uploads.',
+      'Convert every page of a PDF into crisp JPG images in your browser. Choose 1x to 4x render quality scale and download each page locally with zero uploads.',
     category: 'Convert',
     accept: 'pdf',
     multiple: false,
@@ -344,7 +458,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
       'Adjustable render quality scale from 1× up to 4× high-DPI sharpness',
       'Exports every page cleanly onto a white backdrop as individual JPGs',
       'Shows exact KB/MB file size for every exported page',
-      '100% private — your PDF is rendered locally without server uploads',
+      'Runs locally in your browser — documents stay on your device',
     ],
     supportedFormats: {
       input: ['PDF (.pdf)'],
@@ -444,7 +558,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
       'Choose any custom starting page number (e.g., start at 1 or continue from 15)',
       'Pick Bottom center or Bottom right alignment',
       'Crisp vector Helvetica typography embedded cleanly into every page',
-      '100% browser-based processing with instant download',
+      'Browser-based processing with direct PDF download',
     ],
     supportedFormats: {
       input: ['PDF (.pdf)'],
@@ -478,46 +592,81 @@ export const PDF_TOOLS: PdfToolDef[] = [
     h1: 'Compress PDF Online — Optimize & Shrink PDF File Size',
     tagline: 'Rebuild a PDF into a smaller file.',
     description:
-      'Optimise and re-save your PDF with object streams to reduce file size where possible.',
-    seoTitle: 'Compress PDF Online Free — Reduce PDF File Size | ImageFitHub',
+      'Re-pack PDF document structure using object streams to trim overhead without blurring text or images.',
+    seoTitle: 'Compress PDF Online Free — Optimize PDF Structure | ImageFitHub',
     seoDescription:
-      'Optimize and compress PDF files directly in your browser using object stream packing. Compare before and after sizes privately with no uploads.',
+      'Optimize and re-pack PDF files directly in your browser using object stream compression. Compare before and after sizes locally with zero uploads.',
     category: 'Optimize',
     accept: 'pdf',
     multiple: false,
     color: 'text-teal-600',
     bg: 'bg-teal-50',
     overview:
-      'Bloated PDF exports often store redundant structure tables and uncompressed cross-reference objects. ImageFitHub Compress PDF rebuilds and re-packs your document with PDF 1.5+ object streams directly in your browser without degrading text or vector graphics.',
+      'Bloated PDF exports from word processors or CAD software often store uncompressed cross-reference tables and redundant document objects. ImageFitHub Compress PDF rebuilds and re-packs your PDF structure with PDF 1.5+ object streams locally in your browser without downsampling embedded photos or degrading vector text.',
+    howItWorks:
+      'Your browser lazy-loads pdf-lib, parses the PDF document tree, and re-serializes the file with useObjectStreams enabled. That packs structural objects and cross-reference tables cleanly without touching pixel resolution on embedded raster images.',
     features: [
       'Lossless structural compression using PDF object streams',
-      'Preserves 100% of text clarity, hyperlinks, and embedded image sharpness',
-      'Displays original vs. compressed file sizes immediately',
-      'Safe local processing — private statements never leave your device',
+      'Preserves text sharpness, clickable links, and original embedded image resolution',
+      'Displays exact original vs. output file sizes in KB/MB immediately',
+      'Local browser optimization — documents stay on your device',
     ],
     supportedFormats: {
       input: ['PDF (.pdf)'],
       output: ['PDF (.pdf)'],
-      note: 'Best results on text-heavy, multi-object, or unoptimized PDF exports.',
+      note: 'Most effective on text-heavy, multi-object, or unoptimized exports; does not lossy-recompress scanned JPEG streams.',
     },
     steps: [
-      'Select the PDF document you want to optimize.',
-      'Click Run Compress PDF to rebuild the PDF with compressed object streams.',
+      'Select an unencrypted PDF document you want to optimize.',
+      'Click Run Compress PDF to rebuild the file with compressed object streams.',
       'Compare the output file size against your original upload.',
-      'Download compressed.pdf.',
+      'Download compressed.pdf if smaller.',
+    ],
+    useCases: [
+      {
+        title: 'Cleaning up bloated office/CAD exports',
+        detail: 'Re-pack verbose cross-reference tables and metadata structures generated by desktop PDF printers.',
+      },
+      {
+        title: 'Lossless optimization before sharing',
+        detail: 'Trim file overhead while keeping fine print, vector charts, and clickable links sharp.',
+      },
+      {
+        title: 'Multi-step scanned PDF reduction workflow',
+        detail: 'When heavy scanner JPEGs dominate file size, pair PDF to JPG, Image Compressor, and JPG to PDF for deep byte savings.',
+      },
+    ],
+    limitations: [
+      'Performs lossless structural object-stream packing—it does NOT downsample DPI or lossy-recompress large embedded camera photos or full-page scans.',
+      'PDFs already exported with object streams enabled, or dominated by large embedded JPEGs, may decrease very slightly or remain roughly the same size.',
+      'Encrypted/password-protected PDFs cannot be re-packed until unlocked, and massive files depend on browser memory.',
+    ],
+    troubleshooting: [
+      {
+        problem: 'Scanned PDF barely shrank after clicking Run Compress PDF',
+        solution: 'Your file size comes from embedded raster scan images rather than PDF table overhead. Export pages via PDF to JPG (1×–2× scale), compress the JPGs with Image Compressor or Compress to Target Size, and recombine using JPG to PDF.',
+      },
+      {
+        problem: 'Compressed output is the same size or a few KB larger',
+        solution: 'The source PDF was already compactly packed with object streams. Keep your smaller original file.',
+      },
+      {
+        problem: 'Error when loading a statement or protected document',
+        solution: 'Password-protected or encrypted PDFs reject structural rebuilding until opened/decrypted first.',
+      },
     ],
     faq: [
       {
         q: 'Does Compress PDF blur text or images inside my PDF?',
-        a: 'No. It uses lossless structural packing via PDF object streams, keeping every font, vector line, and image at full fidelity.',
+        a: 'No. It uses lossless structural packing via PDF object streams, keeping every font, vector line, and embedded image untouched.',
       },
       {
         q: 'Why did a scanned-image PDF shrink less than a text PDF?',
-        a: 'PDFs made purely of high-resolution scanned JPEGs already store compressed image streams. For image-heavy PDFs, try exporting pages with PDF to JPG, shrinking them with Compress to Target Size, and recombining with JPG to PDF.',
+        a: 'PDFs made purely of high-resolution scanned JPEGs already store compressed image streams, and object-stream packing does not resample images. For deep image-heavy PDF compression, export pages with PDF to JPG, shrink them in Image Compressor, and recombine with JPG to PDF.',
       },
       {
         q: 'Is there a file size limit?',
-        a: 'No server upload limit exists because optimization happens directly in your browser.',
+        a: 'No remote upload limit applies since processing happens in browser memory, though very large multi-hundred-megabyte documents are bounded by your device RAM.',
       },
     ],
     relatedImageSlugs: ['compress', 'target-size'],
@@ -531,7 +680,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
       'Extract the text content of every page of a PDF and download it as a plain .txt file.',
     seoTitle: 'PDF to Text Converter Online Free — Extract Text from PDF | ImageFitHub',
     seoDescription:
-      'Extract all selectable text from PDF documents page by page, preview it inline, and download a clean .txt file—100% free and private in your browser.',
+      'Extract selectable text from PDF documents page by page, preview it inline, and download a clean .txt file locally in your browser.',
     category: 'Convert',
     accept: 'pdf',
     multiple: false,
@@ -541,9 +690,9 @@ export const PDF_TOOLS: PdfToolDef[] = [
       'Need to quote sections from a long whitepaper, index meeting transcripts, or copy clean plain text without broken line selections? ImageFitHub PDF to Text parses every page using PDF.js, previews the extracted text with page dividers, and exports a downloadable .txt file.',
     features: [
       'Extracts text page-by-page with clear --- Page N --- markers',
-      'Instant scrollable plain-text preview right inside the workspace',
+      'Scrollable plain-text preview right inside the workspace',
       'One-click download as extracted-text.txt',
-      'Private client-side parsing — confidential PDFs stay on your device',
+      'Client-side parsing — files stay on your device without server uploads',
     ],
     supportedFormats: {
       input: ['PDF (.pdf, text-based PDFs)'],

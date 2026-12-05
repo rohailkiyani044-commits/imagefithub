@@ -4,27 +4,14 @@ import { Navbar } from '../components/Navbar';
 import { SeoHead } from '../components/SeoHead';
 import { BLOG_POSTS, getBlogPost } from '../data/blogPosts';
 import { getSeoForPath } from '../data/routes';
+import { NotFoundPage } from './StaticPages';
 
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>();
   const post = getBlogPost(slug);
 
   if (!post) {
-    return (
-      <div className="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
-        <SeoHead seo={getSeoForPath(`/blog/${slug ?? ''}`)} />
-        <Navbar />
-        <div className="flex-1 grid place-items-center px-6 py-24">
-          <div className="text-center">
-            <h1 className="text-3xl font-extrabold mb-2">Post not found</h1>
-            <Link to="/blog" className="text-brand hover:underline">
-              Back to blog →
-            </Link>
-          </div>
-        </div>
-        <Footer />
-      </div>
-    );
+    return <NotFoundPage />;
   }
 
   const more = BLOG_POSTS.filter((p) => p.slug !== post.slug).slice(0, 3);
