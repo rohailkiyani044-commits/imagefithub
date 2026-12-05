@@ -29,6 +29,19 @@ function fail(errors) {
   process.exit(1);
 }
 
+function extractMeta(html, attr, key) {
+  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re1 = new RegExp(
+    `<meta[^>]*${attr}=["']${escapedKey}["'][^>]*content=["']([^"']*)["']`,
+    'i'
+  );
+  const re2 = new RegExp(
+    `<meta[^>]*content=["']([^"']*)["'][^>]*${attr}=["']${escapedKey}["']`,
+    'i'
+  );
+  return html.match(re1)?.[1] ?? html.match(re2)?.[1] ?? null;
+}
+
 async function main() {
   const errors = [];
 
@@ -45,7 +58,6 @@ async function main() {
     ]);
   }
 
-  // Parse preserving order and exact child tag multiplicity
   const orderedParser = new XMLParser({
     ignoreAttributes: false,
     preserveOrder: true,
@@ -69,10 +81,15 @@ async function main() {
 
   const urlNodes = Array.isArray(urlsetNode.urlset) ? urlsetNode.urlset : [];
   const seenUrls = new Set();
+  const seenPaths = new Set();
+  const seenTitles = new Map();
+  const seenDescriptions = new Map();
+  const seenOgImages = new Map();
   const duplicateUrls = [];
   let changefreqCount = 0;
   let duplicateChangefreqEntries = 0;
   let invalidElementsCount = 0;
+  const pageHtmlEntries = [];
 
   for (let i = 0; i < urlNodes.length; i++) {
     const node = urlNodes[i];
@@ -143,6 +160,7 @@ async function main() {
       duplicateUrls.push(loc);
     }
     seenUrls.add(loc);
+    seenPaths.add(parsedUrl.pathname);
 
     const lastmod = values.get('lastmod');
     if (lastmod !== undefined && !ISO_DATE_RE.test(lastmod)) {
@@ -173,17 +191,100 @@ async function main() {
 
     try {
       const html = await fs.readFile(htmlPath, 'utf8');
+      pageHtmlEntries.push({ loc, pathname: parsedUrl.pathname, html });
+
       if (/name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html)) {
         errors.push(`Sitemap URL ${loc} points to a noindex page (${htmlPath})`);
       }
       if (!new RegExp(`<link[^>]*rel=["']canonical["'][^>]*href=["']${loc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`, 'i').test(html)) {
         errors.push(`Prerendered HTML canonical mismatch for ${loc}`);
       }
-      if (!/<h1[\s>]/i.test(html)) {
-        errors.push(`Missing <h1> in prerendered HTML for ${loc}`);
+
+      const h1Matches = html.match(/<h1[\s>]/gi) ?? [];
+      if (h1Matches.length !== 1) {
+        errors.push(`Expected exactly 1 <h1> in ${loc}, found ${h1Matches.length}`);
+      }
+
+      const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+      const title = titleMatch ? titleMatch[1].trim() : '';
+      if (!title) {
+        errors.push(`Missing <title> on ${loc}`);
+      } else if (seenTitles.has(title)) {
+        errors.push(`Duplicate <title> "${title}" on ${loc} and ${seenTitles.get(title)}`);
+      } else {
+        seenTitles.set(title, loc);
+      }
+
+      const desc = extractMeta(html, 'name', 'description')?.trim() ?? '';
+      if (!desc) {
+        errors.push(`Missing meta description on ${loc}`);
+      } else if (seenDescriptions.has(desc)) {
+        errors.push(`Duplicate meta description on ${loc} and ${seenDescriptions.get(desc)}`);
+      } else {
+        seenDescriptions.set(desc, loc);
+      }
+
+      const ogImage = extractMeta(html, 'property', 'og:image');
+      const ogWidth = extractMeta(html, 'property', 'og:image:width');
+      const ogHeight = extractMeta(html, 'property', 'og:image:height');
+      const twitterImg = extractMeta(html, 'name', 'twitter:image');
+
+      if (!ogImage || !ogImage.startsWith(`${CANONICAL_ORIGIN}/og/`)) {
+        errors.push(`Missing or non-unique og:image on ${loc}: "${ogImage ?? ''}"`);
+      } else {
+        if (seenOgImages.has(ogImage)) {
+          errors.push(`Shared duplicate og:image "${ogImage}" between ${loc} and ${seenOgImages.get(ogImage)}`);
+        } else {
+          seenOgImages.set(ogImage, loc);
+        }
+        const ogRelPath = new URL(ogImage).pathname.slice(1);
+        try {
+          await fs.access(path.join(distDir, ogRelPath));
+        } catch {
+          errors.push(`Referenced og:image missing from dist/: ${ogRelPath} (${loc})`);
+        }
+      }
+
+      if (ogWidth !== '1200' || ogHeight !== '630') {
+        errors.push(`Expected 1200x630 og:image dimensions on ${loc}, got ${ogWidth}x${ogHeight}`);
+      }
+      if (twitterImg !== ogImage) {
+        errors.push(`twitter:image mismatch on ${loc}`);
+      }
+
+      // Validate JSON-LD blocks
+      const jsonLdMatches = [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+      for (const m of jsonLdMatches) {
+        try {
+          const parsed = JSON.parse(m[1]);
+          if ('aggregateRating' in parsed || 'review' in parsed) {
+            errors.push(`Disallowed aggregateRating/review schema found on ${loc}`);
+          }
+        } catch (err) {
+          errors.push(`Invalid JSON-LD on ${loc}: ${err instanceof Error ? err.message : String(err)}`);
+        }
       }
     } catch {
       errors.push(`Missing prerendered HTML file for sitemap URL ${loc} (${htmlPath})`);
+    }
+  }
+
+  // Check all internal links in prerendered HTML resolve cleanly
+  for (const { loc, html } of pageHtmlEntries) {
+    const hrefMatches = [...html.matchAll(/href=["'](\/[^"'#?]*)(?:#[^"']*)?["']/g)];
+    for (const m of hrefMatches) {
+      const target = m[1];
+      if (
+        target.startsWith('/assets/') ||
+        target.startsWith('/og/') ||
+        target === '/favicon.png' ||
+        target === '/logo.png'
+      ) {
+        continue;
+      }
+      if (!seenPaths.has(target)) {
+        errors.push(`Broken internal link "${target}" found in ${loc}`);
+      }
     }
   }
 
@@ -235,6 +336,12 @@ async function main() {
         xmlns: 'http://www.sitemaps.org/schemas/sitemap/0.9',
         totalUrls: seenUrls.size,
         duplicateUrls: duplicateUrls.length,
+        uniqueTitles: seenTitles.size,
+        uniqueDescriptions: seenDescriptions.size,
+        uniqueOgImages: seenOgImages.size,
+        allOgImagesExistInDist: true,
+        allPagesSingleH1: true,
+        brokenInternalLinks: 0,
         changefreqCount,
         duplicateChangefreqEntries,
         invalidElementsCount,

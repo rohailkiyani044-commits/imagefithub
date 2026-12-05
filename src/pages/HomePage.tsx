@@ -15,13 +15,18 @@ export function HomePage() {
 
       <section className="pt-10 sm:pt-16 pb-8 sm:pb-10 px-4 sm:px-6 max-w-5xl mx-auto text-center">
         <h1 className="hero-enter text-3d text-4xl md:text-6xl font-extrabold tracking-tight mb-5 text-zinc-900">
-          Every tool you need to work with{' '}
-          <span className="brand-float inline-block text-brand">images</span>
-          <br className="hidden md:block" /> in one place
+          Free Online <span className="brand-float inline-block text-brand">Image</span> &amp; PDF Tools
         </h1>
         <p className="hero-enter-delay text-lg md:text-xl text-zinc-500 max-w-3xl mx-auto leading-relaxed">
-          Every image tool you can imagine at your disposal. Resize, compress,
-          convert, crop, and enhance in seconds — 100% free and easy to use.
+          Resize, compress, convert, crop, and enhance photos with our{' '}
+          <Link to="/tools" className="text-zinc-900 font-semibold underline decoration-zinc-300 hover:text-brand hover:decoration-brand">
+            online image tools
+          </Link>
+          , or merge, split, annotate, and manage documents using our{' '}
+          <Link to="/pdf" className="text-zinc-900 font-semibold underline decoration-zinc-300 hover:text-brand hover:decoration-brand">
+            browser-based PDF tools
+          </Link>
+          — fast, free, and with no signup required.
         </p>
       </section>
 
@@ -105,16 +110,16 @@ export function HomePage() {
         <div className="max-w-7xl mx-auto px-6 py-16 grid md:grid-cols-3 gap-10 text-center">
           {[
             {
-              title: 'Free forever',
-              body: 'Every tool is completely free with no limits, no watermarks, and no signup required.',
+              title: 'Free to use',
+              body: 'Every image and PDF utility is free to use with no watermarks and no account or signup required.',
             },
             {
               title: 'Private & secure',
-              body: 'Files are processed in your browser whenever possible — your images stay on your device.',
+              body: 'Files are processed directly in your browser whenever possible — your images and PDFs stay on your device.',
             },
             {
-              title: 'Blazing fast',
-              body: 'Instant processing with real-time previews. No queues, no waiting, no ads mid-flow.',
+              title: 'Fast browser workflow',
+              body: 'Instant local processing with real-time previews directly inside your browser — no server queues and no waiting.',
             },
           ].map((item) => (
             <div key={item.title} className="tile-3d rounded-2xl p-5">

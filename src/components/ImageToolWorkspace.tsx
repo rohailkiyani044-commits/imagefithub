@@ -75,6 +75,7 @@ function sharpenImageData(imageData: ImageData, amount: number) {
 
 export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
+  const [sourceSize, setSourceSize] = useState<number | null>(null);
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState<number | null>(null);
@@ -84,6 +85,8 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
   const [width, setWidth] = useState(1200);
   const [height, setHeight] = useState(800);
   const [lockAspect, setLockAspect] = useState(true);
+  const [resizeFormat, setResizeFormat] = useState<'image/png' | 'image/jpeg' | 'image/webp'>('image/jpeg');
+  const [resizeQuality, setResizeQuality] = useState(85);
   const [quality, setQuality] = useState(80);
   const [convertFormat, setConvertFormat] = useState('image/png');
   const [cropX, setCropX] = useState(0);
@@ -168,8 +171,7 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
     }
   }, []);
 
-  function applySourceDataUrl(dataUrl: string) {
-    setSourceUrl(dataUrl);
+  function applySourceDataUrl(dataUrl: string, byteSize?: number) {
     setManagedResultUrl(null);
     setResultSize(null);
     setStatus('');
@@ -177,6 +179,21 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
     setErrorMessage(null);
     const img = new Image();
     img.onload = () => {
+      if (!img.width || !img.height) {
+        setErrorMessage('This image has invalid dimensions and cannot be processed.');
+        setSourceUrl(null);
+        setSourceSize(null);
+        setDims(null);
+        return;
+      }
+      setSourceUrl(dataUrl);
+      if (typeof byteSize === 'number') {
+        setSourceSize(byteSize);
+      } else {
+        const commaIdx = dataUrl.indexOf(',');
+        const b64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '';
+        setSourceSize(b64 ? Math.round((b64.length * 3) / 4) : null);
+      }
       setDims({ w: img.width, h: img.height });
       setWidth(img.width);
       setHeight(img.height);
@@ -185,15 +202,33 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
       setCropX(0);
       setCropY(0);
     };
+    img.onerror = () => {
+      setErrorMessage('Could not decode this file as a valid image. Please upload a PNG, JPG, WEBP, or AVIF image.');
+      setSourceUrl(null);
+      setSourceSize(null);
+      setDims(null);
+    };
     img.src = dataUrl;
   }
 
   function handleFile(file: File) {
+    setErrorMessage(null);
+    if (!file.size) {
+      setErrorMessage('The selected file is empty (0 bytes).');
+      return;
+    }
+    if (file.type && !file.type.startsWith('image/')) {
+      setErrorMessage('Unsupported file type. Please choose a PNG, JPG, WEBP, or AVIF image.');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        applySourceDataUrl(reader.result);
+        applySourceDataUrl(reader.result, file.size);
       }
+    };
+    reader.onerror = () => {
+      setErrorMessage('Failed to read the selected image file.');
     };
     reader.readAsDataURL(file);
   }
@@ -257,14 +292,25 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
       let outQuality = quality / 100;
 
       switch (tool.slug) {
-        case 'resize':
-          canvas.width = Math.max(1, width);
-          canvas.height = Math.max(1, height);
+        case 'resize': {
+          const targetW = Math.max(1, Math.round(width) || 1);
+          const targetH = Math.max(1, Math.round(height) || 1);
+          canvas.width = targetW;
+          canvas.height = targetH;
+          if (resizeFormat === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          mime = 'image/png';
-          outQuality = 1;
+          mime = resizeFormat;
+          outQuality =
+            resizeFormat === 'image/png'
+              ? 1
+              : Math.max(0.01, Math.min(1, resizeQuality / 100));
           break;
+        }
 
         case 'compress':
           canvas.width = img.width;
@@ -619,10 +665,13 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
       const outBlob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob((b) => resolve(b), mime, outQuality)
       );
-      if (outBlob) {
-        setManagedResultUrl(URL.createObjectURL(outBlob));
-        setResultSize(outBlob.size);
+      if (!outBlob) {
+        throw new Error(
+          `Your browser could not encode ${mime.replace('image/', '').toUpperCase()} at these dimensions. Try PNG, JPG, or smaller dimensions.`
+        );
       }
+      setManagedResultUrl(URL.createObjectURL(outBlob));
+      setResultSize(outBlob.size);
     } catch (err) {
       console.error(err);
       const msg = err instanceof Error ? err.message : 'Processing failed';
@@ -643,28 +692,35 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
   }
 
   const downloadExt =
-    tool.slug === 'jpg-to-png'
-      ? 'png'
-      : tool.slug === 'png-to-jpg'
-        ? 'jpg'
-        : tool.slug === 'webp-convert'
-          ? 'webp'
-          : tool.slug === 'compress'
-            ? 'jpg'
-            : tool.slug === 'convert'
-              ? mimeToExt(convertFormat)
-              : [
-                    'filters',
-                    'grayscale',
-                    'blur',
-                    'meme',
-                    'target-size',
-                    'thumbnail',
-                    'social-resize',
-                    'passport-photo',
-                  ].includes(tool.slug)
-                ? 'jpg'
-                : 'png';
+    tool.slug === 'resize'
+      ? mimeToExt(resizeFormat)
+      : tool.slug === 'jpg-to-png'
+        ? 'png'
+        : tool.slug === 'png-to-jpg'
+          ? 'jpg'
+          : tool.slug === 'webp-convert'
+            ? 'webp'
+            : tool.slug === 'compress'
+              ? 'jpg'
+              : tool.slug === 'convert'
+                ? mimeToExt(convertFormat)
+                : [
+                      'filters',
+                      'grayscale',
+                      'blur',
+                      'meme',
+                      'target-size',
+                      'thumbnail',
+                      'social-resize',
+                      'passport-photo',
+                    ].includes(tool.slug)
+                  ? 'jpg'
+                  : 'png';
+
+  const resizeSizeDeltaPct =
+    sourceSize && resultSize !== null
+      ? Math.round(((sourceSize - resultSize) / sourceSize) * 100)
+      : null;
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -672,18 +728,27 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
         <UploadDropzone onFile={handleFile} label={`Drop image for ${tool.name}`} />
       )}
 
+      {!sourceUrl && errorMessage && (
+        <div
+          role="alert"
+          className="max-w-3xl mx-auto mt-4 p-3.5 bg-red-50 border border-red-200 rounded-2xl text-xs sm:text-sm text-red-700 text-center"
+        >
+          {errorMessage}
+        </div>
+      )}
+
       {sourceUrl && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
           <div className="panel-3d result-enter p-4 bg-white border border-zinc-100 rounded-3xl">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-3 gap-2">
               <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">
                 Original
               </p>
-              {dims && (
-                <p className="text-[10px] font-mono text-zinc-400">
-                  {dims.w} × {dims.h}
-                </p>
-              )}
+              <p className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                {dims ? `${dims.w} × ${dims.h} px` : ''}
+                {dims && sourceSize !== null ? ' · ' : ''}
+                {sourceSize !== null ? `${(sourceSize / 1024).toFixed(1)} KB` : ''}
+              </p>
             </div>
             <img
               ref={previewImgRef}
@@ -694,13 +759,19 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
           </div>
 
           <div className="panel-3d result-enter p-4 bg-white border border-zinc-100 rounded-3xl">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-3 gap-2">
               <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">
                 Result
               </p>
               {resultSize !== null && (
-                <p className="text-[10px] font-mono text-zinc-400">
+                <p className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                  {tool.slug === 'resize' ? `${Math.max(1, Math.round(width) || 1)} × ${Math.max(1, Math.round(height) || 1)} px · ` : ''}
                   {(resultSize / 1024).toFixed(1)} KB
+                  {resizeSizeDeltaPct !== null && resizeSizeDeltaPct > 0
+                    ? ` (${resizeSizeDeltaPct}% smaller)`
+                    : resizeSizeDeltaPct !== null && resizeSizeDeltaPct < 0
+                      ? ` (${Math.abs(resizeSizeDeltaPct)}% larger)`
+                      : ''}
                 </p>
               )}
             </div>
@@ -710,7 +781,9 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
                 alt="Result"
                 className="result-enter w-full h-48 sm:h-64 object-contain rounded-xl border border-zinc-100"
                 style={
-                  tool.slug === 'background-remove' || tool.slug === 'round-corners'
+                  tool.slug === 'background-remove' ||
+                  tool.slug === 'round-corners' ||
+                  (tool.slug === 'resize' && resizeFormat !== 'image/jpeg')
                     ? {
                         backgroundImage:
                           'linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #eee 75%), linear-gradient(-45deg, transparent 75%, #eee 75%)',
@@ -735,50 +808,156 @@ export function ImageToolWorkspace({ tool }: { tool: ImageToolDef }) {
       {sourceUrl && (
         <div className="panel-3d result-enter mt-6 p-4 sm:p-6 bg-white border border-zinc-100 rounded-3xl">
           {tool.slug === 'resize' && (
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <label className="block">
-                <span className="text-xs font-mono uppercase tracking-widest text-zinc-400 block mb-2">
-                  Width
-                </span>
-                <input
-                  type="number"
-                  value={width}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setWidth(val);
-                    if (lockAspect && dims) {
-                      setHeight(Math.round((val / dims.w) * dims.h));
-                    }
-                  }}
-                  className="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-lg text-base sm:text-sm font-mono focus:outline-none focus:border-brand"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-mono uppercase tracking-widest text-zinc-400 block mb-2">
-                  Height
-                </span>
-                <input
-                  type="number"
-                  value={height}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setHeight(val);
-                    if (lockAspect && dims) {
-                      setWidth(Math.round((val / dims.h) * dims.w));
-                    }
-                  }}
-                  className="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-lg text-base sm:text-sm font-mono focus:outline-none focus:border-brand"
-                />
-              </label>
-              <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={lockAspect}
-                  onChange={(e) => setLockAspect(e.target.checked)}
-                  className="accent-brand"
-                />
-                Lock aspect ratio
-              </label>
+            <div className="space-y-4 mb-5">
+              <div className="grid grid-cols-2 gap-4">
+                <label className="block">
+                  <span className="text-xs font-mono uppercase tracking-widest text-zinc-500 block mb-2">
+                    Width (px)
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    value={width}
+                    onChange={(e) => {
+                      const val = Math.max(1, Number(e.target.value) || 1);
+                      setWidth(val);
+                      if (lockAspect && dims && dims.w > 0) {
+                        setHeight(Math.max(1, Math.round((val / dims.w) * dims.h)));
+                      }
+                    }}
+                    className="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:border-brand"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs font-mono uppercase tracking-widest text-zinc-500 block mb-2">
+                    Height (px)
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    value={height}
+                    onChange={(e) => {
+                      const val = Math.max(1, Number(e.target.value) || 1);
+                      setHeight(val);
+                      if (lockAspect && dims && dims.h > 0) {
+                        setWidth(Math.max(1, Math.round((val / dims.h) * dims.w)));
+                      }
+                    }}
+                    className="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:border-brand"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="inline-flex items-center gap-2 text-sm text-zinc-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={lockAspect}
+                    onChange={(e) => setLockAspect(e.target.checked)}
+                    className="accent-brand size-4"
+                  />
+                  Maintain aspect ratio
+                </label>
+
+                {dims && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-zinc-500 mr-1">Presets:</span>
+                    {[
+                      { label: 'Original', w: dims.w, h: dims.h },
+                      {
+                        label: '50%',
+                        w: Math.max(1, Math.round(dims.w * 0.5)),
+                        h: Math.max(1, Math.round(dims.h * 0.5)),
+                      },
+                      { label: '1920×1080', w: 1920, h: 1080 },
+                      { label: '1280×720', w: 1280, h: 720 },
+                      { label: '1080×1080', w: 1080, h: 1080 },
+                      { label: '800×600', w: 800, h: 600 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          setWidth(preset.w);
+                          if (
+                            preset.label !== 'Original' &&
+                            preset.label !== '50%' &&
+                            preset.w !== preset.h
+                          ) {
+                            setLockAspect(false);
+                          }
+                          setHeight(preset.h);
+                        }}
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium border border-zinc-200 bg-zinc-50 hover:border-brand/50 hover:text-brand text-zinc-700 whitespace-nowrap shrink-0"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-zinc-100">
+                <div>
+                  <span className="text-xs font-mono uppercase tracking-widest text-zinc-500 block mb-2">
+                    Output Format
+                  </span>
+                  <div className="flex gap-2 flex-wrap">
+                    {(
+                      [
+                        ['image/jpeg', 'JPG'],
+                        ['image/webp', 'WEBP'],
+                        ['image/png', 'PNG'],
+                      ] as const
+                    ).map(([fmt, label]) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => setResizeFormat(fmt)}
+                        className={`px-4 py-2 rounded-lg text-sm font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+                          resizeFormat === fmt
+                            ? 'bg-brand text-white border-brand'
+                            : 'bg-white text-zinc-700 border-zinc-200 hover:border-brand/40'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-zinc-500 mt-2">
+                    {resizeFormat === 'image/jpeg'
+                      ? 'JPG does not support transparency; transparent backgrounds are filled with white.'
+                      : 'PNG and WEBP preserve transparency where present in your original image.'}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-mono uppercase tracking-widest text-zinc-500">
+                        Image Quality
+                      </span>
+                      <span className="text-xs font-mono font-semibold text-zinc-800 tabular-nums">
+                        {resizeFormat === 'image/png' ? 'Lossless (PNG)' : `${resizeQuality}%`}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={100}
+                      value={resizeQuality}
+                      disabled={resizeFormat === 'image/png'}
+                      onChange={(e) => setResizeQuality(Number(e.target.value))}
+                      className="w-full accent-brand h-6 disabled:opacity-40"
+                    />
+                  </label>
+                  <p className="text-xs text-zinc-500 mt-1">
+                    {resizeFormat === 'image/png'
+                      ? 'PNG uses lossless compression; select JPG or WEBP to adjust quality (default 85%).'
+                      : 'Default 85% balances crisp visual clarity with compact file size.'}
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 

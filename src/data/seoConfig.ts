@@ -1,6 +1,8 @@
 export const SITE_URL = 'https://imagefithub.com';
 export const SITE_NAME = 'ImageFitHub';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/logo.png`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og/home.png`;
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
 
 export interface PageSeo {
   title: string;
@@ -8,8 +10,16 @@ export interface PageSeo {
   canonical: string;
   ogType?: 'website' | 'article';
   ogImage?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  ogImageAlt?: string;
   robots?: string;
   jsonLd?: Record<string, unknown>[];
+}
+
+export function ogImageUrl(filename: string): string {
+  const clean = filename.replace(/^\/+/, '');
+  return `${SITE_URL}/og/${clean}`;
 }
 
 export function canonicalUrl(pathname: string): string {

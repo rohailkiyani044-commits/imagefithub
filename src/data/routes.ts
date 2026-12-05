@@ -1,7 +1,15 @@
 import { BLOG_POSTS, getBlogPost } from './blogPosts';
 import { getImageTool, IMAGE_TOOLS } from './imageTools';
 import { getPdfTool, PDF_TOOLS } from './pdfTools';
-import { canonicalUrl, DEFAULT_OG_IMAGE, PageSeo, SITE_NAME, SITE_URL } from './seoConfig';
+import {
+  canonicalUrl,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+  ogImageUrl,
+  PageSeo,
+  SITE_NAME,
+  SITE_URL,
+} from './seoConfig';
 
 export interface SitemapEntry {
   path: string;
@@ -79,13 +87,17 @@ export function getSeoForPath(pathname: string): PageSeo {
   const clean = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
 
   if (clean === '/') {
+    const homeOg = ogImageUrl('home.png');
     return {
-      title: 'ImageFitHub — Free Online Image & PDF Tools',
+      title: 'ImageFitHub – Free Online Image & PDF Tools',
       description:
-        'Every tool you need to work with images and PDFs in one place. Resize, compress, convert, crop, enhance images and merge, split, rotate PDFs — 100% free in your browser.',
+        'Use free online image and PDF tools to resize, compress, convert, edit and manage your files. Simple browser-based tools with no signup required.',
       canonical: canonicalUrl('/'),
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: homeOg,
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: 'ImageFitHub – Free Online Image and PDF Tools',
       jsonLd: [
         {
           '@context': 'https://schema.org',
@@ -93,7 +105,14 @@ export function getSeoForPath(pathname: string): PageSeo {
           name: SITE_NAME,
           url: canonicalUrl('/'),
           description:
-            `Free browser-based suite of 25 image tools and ${PDF_TOOLS.length} PDF tools with zero signup or server uploads.`,
+            `Free browser-based suite of ${IMAGE_TOOLS.length} image tools and ${PDF_TOOLS.length} PDF tools with no signup required.`,
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          name: SITE_NAME,
+          url: canonicalUrl('/'),
+          logo: `${SITE_URL}/logo.png`,
         },
       ],
     };
@@ -101,19 +120,22 @@ export function getSeoForPath(pathname: string): PageSeo {
 
   if (clean === '/tools') {
     return {
-      title: 'All Free Online Image Tools (25 Tools) | ImageFitHub',
+      title: `All Free Online Image Tools (${IMAGE_TOOLS.length} Tools) | ImageFitHub`,
       description:
-        'Browse 25 free online image tools: resize, compress, convert JPG/PNG/WEBP, crop, remove background, upscale, watermark, blur, and more in your browser.',
+        `Browse ${IMAGE_TOOLS.length} free online image tools: resize, compress, convert JPG/PNG/WEBP, crop, remove background, upscale, watermark, blur, and more in your browser.`,
       canonical: canonicalUrl('/tools'),
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: ogImageUrl('tools-index.png'),
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: 'ImageFitHub Free Online Image Tools Directory',
       jsonLd: [
         {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
           name: 'All Free Online Image Tools',
           url: canonicalUrl('/tools'),
-          description: '25 free browser-based image editing, conversion, and AI tools.',
+          description: `${IMAGE_TOOLS.length} free browser-based image editing, conversion, and enhancement tools.`,
         },
       ],
     };
@@ -127,6 +149,9 @@ export function getSeoForPath(pathname: string): PageSeo {
         title: 'Image Tool Not Found — ImageFitHub',
         description: 'The requested image tool could not be found. Browse all free image tools on ImageFitHub.',
         canonical: canonicalUrl('/tools'),
+        ogImage: ogImageUrl('tools-index.png'),
+        ogImageWidth: OG_IMAGE_WIDTH,
+        ogImageHeight: OG_IMAGE_HEIGHT,
         robots: 'noindex, nofollow',
       };
     }
@@ -136,11 +161,14 @@ export function getSeoForPath(pathname: string): PageSeo {
       description: tool.seoDescription,
       canonical: url,
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: ogImageUrl(`tools-${tool.slug}.png`),
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: `${tool.name} — Free Online Tool on ImageFitHub`,
       jsonLd: [
         {
           '@context': 'https://schema.org',
-          '@type': 'WebApplication',
+          '@type': 'SoftwareApplication',
           name: `${tool.name} — ${SITE_NAME}`,
           url,
           applicationCategory: 'MultimediaApplication',
@@ -184,7 +212,10 @@ export function getSeoForPath(pathname: string): PageSeo {
         `Browse ${PDF_TOOLS.length} free browser-based PDF tools: edit PDF, merge, split, remove pages, rotate, compress, watermark, add page numbers, JPG to PDF, PDF to JPG, and PDF to text.`,
       canonical: canonicalUrl('/pdf'),
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: ogImageUrl('pdf-index.png'),
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: 'ImageFitHub Free Online PDF Tools Directory',
       jsonLd: [
         {
           '@context': 'https://schema.org',
@@ -205,6 +236,9 @@ export function getSeoForPath(pathname: string): PageSeo {
         title: 'PDF Tool Not Found — ImageFitHub',
         description: 'The requested PDF tool could not be found. Browse all free PDF tools on ImageFitHub.',
         canonical: canonicalUrl('/pdf'),
+        ogImage: ogImageUrl('pdf-index.png'),
+        ogImageWidth: OG_IMAGE_WIDTH,
+        ogImageHeight: OG_IMAGE_HEIGHT,
         robots: 'noindex, nofollow',
       };
     }
@@ -214,11 +248,14 @@ export function getSeoForPath(pathname: string): PageSeo {
       description: tool.seoDescription,
       canonical: url,
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: ogImageUrl(`pdf-${tool.slug}.png`),
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: `${tool.name} — Free Online PDF Tool on ImageFitHub`,
       jsonLd: [
         {
           '@context': 'https://schema.org',
-          '@type': 'WebApplication',
+          '@type': 'SoftwareApplication',
           name: `${tool.name} — ${SITE_NAME}`,
           url,
           applicationCategory: 'UtilitiesApplication',
@@ -257,12 +294,15 @@ export function getSeoForPath(pathname: string): PageSeo {
 
   if (clean === '/blog') {
     return {
-      title: 'Blog — Image Optimization & AI Guides | ImageFitHub',
+      title: 'Blog — Image Optimization & Editing Guides | ImageFitHub',
       description:
-        'Guides, tutorials, and deep-dives on image optimization, AI enhancement, social media sizes, and Core Web Vitals performance.',
+        'Guides and tutorials on image optimization, social media image dimensions, compression, photo editing, and Core Web Vitals performance.',
       canonical: canonicalUrl('/blog'),
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: ogImageUrl('blog-index.png'),
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: 'ImageFitHub Blog — Image Optimization and Editing Guides',
     };
   }
 
@@ -274,37 +314,81 @@ export function getSeoForPath(pathname: string): PageSeo {
         title: 'Post Not Found — ImageFitHub',
         description: 'The requested article could not be found on ImageFitHub.',
         canonical: canonicalUrl('/blog'),
+        ogImage: ogImageUrl('blog-index.png'),
+        ogImageWidth: OG_IMAGE_WIDTH,
+        ogImageHeight: OG_IMAGE_HEIGHT,
         robots: 'noindex, nofollow',
       };
     }
     const url = canonicalUrl(`/blog/${post.slug}`);
+    const ogImg = ogImageUrl(`blog-${post.slug}.png`);
+    const schemas: Record<string, unknown>[] = [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: post.title,
+        datePublished: post.date,
+        description: post.excerpt,
+        image: ogImg,
+        mainEntityOfPage: url,
+        publisher: {
+          '@type': 'Organization',
+          name: SITE_NAME,
+          url: canonicalUrl('/'),
+          logo: {
+            '@type': 'ImageObject',
+            url: `${SITE_URL}/logo.png`,
+          },
+        },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+          { '@type': 'ListItem', position: 3, name: post.title, item: url },
+        ],
+      },
+    ];
+    if (post.faqs?.length) {
+      schemas.push({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: post.faqs.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      });
+    }
     return {
       title: `${post.title} — ImageFitHub`,
       description: post.excerpt,
       canonical: url,
       ogType: 'article',
-      ogImage: DEFAULT_OG_IMAGE,
-      jsonLd: [
-        {
-          '@context': 'https://schema.org',
-          '@type': 'Article',
-          headline: post.title,
-          datePublished: post.date,
-          description: post.excerpt,
-          mainEntityOfPage: url,
-        },
-      ],
+      ogImage: ogImg,
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: post.title,
+      jsonLd: schemas,
     };
   }
 
   if (clean === '/about') {
     return {
-      title: 'About — ImageFitHub',
+      title: 'About ImageFitHub — Free Online Image & PDF Platform',
       description:
-        'ImageFitHub is a free suite of browser-based image and PDF tools built for creators, designers, and everyday users. Learn about our privacy-first mission.',
+        'ImageFitHub is an independently maintained online platform offering free, browser-based image and PDF tools with local file privacy and no signup.',
       canonical: canonicalUrl('/about'),
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: ogImageUrl('about.png'),
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: 'About ImageFitHub',
     };
   }
 
@@ -312,10 +396,13 @@ export function getSeoForPath(pathname: string): PageSeo {
     return {
       title: 'Contact — ImageFitHub',
       description:
-        'Get in touch with the ImageFitHub team. Feature requests, bug reports, partnerships, and press inquiries welcome.',
+        'Reach ImageFitHub to send feature requests, bug reports, or feedback about our browser-based image and PDF tools.',
       canonical: canonicalUrl('/contact'),
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: ogImageUrl('contact.png'),
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: 'Contact ImageFitHub',
     };
   }
 
@@ -323,10 +410,13 @@ export function getSeoForPath(pathname: string): PageSeo {
     return {
       title: 'Privacy Policy — ImageFitHub',
       description:
-        'How ImageFitHub handles your data: client-side browser processing, no accounts, and privacy-first file handling.',
+        'How ImageFitHub handles files, local browser processing, analytics, cookies, and potential future advertising.',
       canonical: canonicalUrl('/privacy'),
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: ogImageUrl('privacy.png'),
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: 'Privacy Policy — ImageFitHub',
     };
   }
 
@@ -336,7 +426,10 @@ export function getSeoForPath(pathname: string): PageSeo {
       description: 'Terms of service for ImageFitHub free online image and PDF tools.',
       canonical: canonicalUrl('/terms'),
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: ogImageUrl('terms.png'),
+      ogImageWidth: OG_IMAGE_WIDTH,
+      ogImageHeight: OG_IMAGE_HEIGHT,
+      ogImageAlt: 'Terms of Service — ImageFitHub',
     };
   }
 
@@ -344,6 +437,9 @@ export function getSeoForPath(pathname: string): PageSeo {
     title: 'Page Not Found — ImageFitHub',
     description: 'The page you are looking for could not be found on ImageFitHub.',
     canonical: canonicalUrl('/'),
+    ogImage: ogImageUrl('home.png'),
+    ogImageWidth: OG_IMAGE_WIDTH,
+    ogImageHeight: OG_IMAGE_HEIGHT,
     robots: 'noindex, nofollow',
   };
 }

@@ -36,41 +36,45 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
     h1: 'Online Image Resizer — Resize Images by Pixels',
     tagline: 'Resize images to exact pixel dimensions.',
     description:
-      'Change the width and height of any image while preserving quality. Set custom dimensions or lock aspect ratio for perfect results.',
-    seoTitle: 'Free Online Image Resizer — Resize Photos by Pixel | ImageFitHub',
+      'Change image width and height in pixels, export as PNG, JPG, or WEBP with adjustable quality, and compare before-and-after file sizes directly in your browser.',
+    seoTitle: 'Free Online Image Resizer — Resize & Export PNG, JPG, WEBP | ImageFitHub',
     seoDescription:
-      'Resize PNG, JPG, WEBP, and AVIF images to exact pixel dimensions in your browser. Lock aspect ratio, preserve sharpness, and download free with no signup.',
+      'Resize PNG, JPG, WEBP, and AVIF images to exact pixel dimensions in your browser. Choose PNG, JPG, or WEBP output, adjust compression quality, and download free.',
     category: 'Transform',
     kind: 'canvas',
     color: 'text-sky-600',
     bg: 'bg-sky-50',
     overview:
-      'ImageFitHub Image Resizer lets you scale photos, screenshots, and graphics to exact pixel dimensions without installing desktop software. High-quality bicubic smoothing keeps edges crisp whether you are shrinking hero banners for faster web loading or adjusting product shots for e-commerce listings.',
+      'ImageFitHub Image Resizer lets you scale photos, screenshots, and graphics to exact pixel dimensions without installing desktop software. High-quality canvas resampling keeps edges crisp while letting you export directly as JPG, WEBP, or lossless PNG with quality control and live before-and-after file size comparison.',
     features: [
-      'Exact width and height pixel controls with live original dimension readout',
-      'Optional aspect ratio lock to prevent stretching or distortion',
-      'High-quality browser canvas resampling directly on your device',
-      'Instant PNG download with zero watermarks or upload limits',
+      'Exact width and height pixel controls, presets, and original dimension readout',
+      'Maintain aspect ratio toggle to prevent stretching or distortion',
+      'Export format selector for JPG, WEBP, and PNG with 1%–100% quality control (default 85%)',
+      'Live before-and-after KB comparison and size change percentage directly in your browser',
     ],
     supportedFormats: {
       input: ['PNG', 'JPG / JPEG', 'WEBP', 'AVIF'],
-      output: ['PNG'],
-      note: 'Accepts all standard web raster formats up to your browser memory limit.',
+      output: ['JPG / JPEG', 'WEBP', 'PNG'],
+      note: 'PNG and WEBP preserve alpha transparency; JPG fills transparent areas with a solid white background.',
     },
     steps: [
       'Upload or drop your image into the workspace.',
-      'Enter your desired target width and height in pixels.',
-      'Keep Lock aspect ratio enabled for proportional scaling, or uncheck it for custom dimensions.',
-      'Click Process and download your resized PNG image.',
+      'Enter target width and height in pixels or choose a dimension preset, keeping Maintain aspect ratio enabled if needed.',
+      'Select your output format (JPG, WEBP, or PNG) and adjust the Image Quality slider (default 85% for JPG/WEBP).',
+      'Click Process, check the output dimensions and file size savings, and download your resized image.',
     ],
     faq: [
       {
         q: 'How do I resize an image without distorting it?',
-        a: 'Keep the Lock aspect ratio checkbox enabled. When you edit the width, the height automatically recalculates in proportion to the original image.',
+        a: 'Keep the Maintain aspect ratio checkbox enabled. When you edit the width, the height automatically recalculates in proportion to the original image.',
+      },
+      {
+        q: 'Which output format should I choose — PNG, JPG, or WEBP?',
+        a: 'Choose WEBP for the smallest web file sizes with optional transparency, JPG for universal photo sharing (no transparency), or PNG for lossless sharp graphics and screenshots.',
       },
       {
         q: 'Are my photos uploaded to a server when resizing?',
-        a: 'No. Resizing runs 100% locally in your browser using HTML5 Canvas, so your images never leave your device.',
+        a: 'No. Resizing and format encoding run 100% locally in your browser using HTML5 Canvas, so your images never leave your device.',
       },
       {
         q: 'What is the maximum resolution I can resize?',

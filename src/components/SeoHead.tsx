@@ -1,5 +1,11 @@
 import { useEffect } from 'react';
-import { DEFAULT_OG_IMAGE, PageSeo, SITE_NAME } from '../data/seoConfig';
+import {
+  DEFAULT_OG_IMAGE,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+  PageSeo,
+  SITE_NAME,
+} from '../data/seoConfig';
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string | undefined) {
   const existing = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -45,6 +51,9 @@ export function SeoHead({ seo }: { seo: PageSeo }) {
   useEffect(() => {
     document.title = seo.title;
     const ogImage = seo.ogImage ?? DEFAULT_OG_IMAGE;
+    const ogWidth = String(seo.ogImageWidth ?? OG_IMAGE_WIDTH);
+    const ogHeight = String(seo.ogImageHeight ?? OG_IMAGE_HEIGHT);
+    const ogAlt = seo.ogImageAlt ?? seo.title;
 
     upsertMeta('name', 'description', seo.description);
     upsertMeta('name', 'robots', seo.robots);
@@ -54,10 +63,14 @@ export function SeoHead({ seo }: { seo: PageSeo }) {
     upsertMeta('property', 'og:description', seo.description);
     upsertMeta('property', 'og:url', seo.canonical);
     upsertMeta('property', 'og:image', ogImage);
+    upsertMeta('property', 'og:image:width', ogWidth);
+    upsertMeta('property', 'og:image:height', ogHeight);
+    upsertMeta('property', 'og:image:alt', ogAlt);
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', seo.title);
     upsertMeta('name', 'twitter:description', seo.description);
     upsertMeta('name', 'twitter:image', ogImage);
+    upsertMeta('name', 'twitter:image:alt', ogAlt);
     upsertCanonical(seo.canonical);
     upsertJsonLd(seo.jsonLd);
   }, [seo]);
@@ -75,6 +88,10 @@ function escapeHtmlAttr(value: string): string {
 
 export function renderSeoHeadTags(seo: PageSeo): string {
   const ogImage = seo.ogImage ?? DEFAULT_OG_IMAGE;
+  const ogWidth = String(seo.ogImageWidth ?? OG_IMAGE_WIDTH);
+  const ogHeight = String(seo.ogImageHeight ?? OG_IMAGE_HEIGHT);
+  const ogAlt = seo.ogImageAlt ?? seo.title;
+
   const tags: string[] = [
     `<title>${escapeHtmlAttr(seo.title)}</title>`,
     `<meta name="description" content="${escapeHtmlAttr(seo.description)}" />`,
@@ -88,10 +105,14 @@ export function renderSeoHeadTags(seo: PageSeo): string {
     `<meta property="og:description" content="${escapeHtmlAttr(seo.description)}" />`,
     `<meta property="og:url" content="${escapeHtmlAttr(seo.canonical)}" />`,
     `<meta property="og:image" content="${escapeHtmlAttr(ogImage)}" />`,
+    `<meta property="og:image:width" content="${escapeHtmlAttr(ogWidth)}" />`,
+    `<meta property="og:image:height" content="${escapeHtmlAttr(ogHeight)}" />`,
+    `<meta property="og:image:alt" content="${escapeHtmlAttr(ogAlt)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${escapeHtmlAttr(seo.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtmlAttr(seo.description)}" />`,
     `<meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />`,
+    `<meta name="twitter:image:alt" content="${escapeHtmlAttr(ogAlt)}" />`,
   ].filter(Boolean);
 
   if (seo.jsonLd?.length) {
