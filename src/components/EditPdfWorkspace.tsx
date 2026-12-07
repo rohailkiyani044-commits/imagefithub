@@ -7,23 +7,32 @@ import {
   Circle,
   Download,
   Eraser,
+  FileText,
   FileUp,
   Highlighter,
   ImagePlus,
+  Info,
   LoaderCircle,
+  Lock,
+  Maximize2,
   Minus,
   MousePointer2,
   MoveUpRight,
+  Paintbrush,
   Pencil,
   PenTool,
   Redo2,
   RotateCcw,
   RotateCw,
+  SlidersHorizontal,
   Square,
+  StickyNote,
+  Strikethrough,
   Type,
   Underline,
   Undo2,
   Upload,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -37,20 +46,28 @@ import type {
   EditorDocumentSnapshot,
   EditorPageState,
   EditorToolMode,
+  ExistingTextEditAnnotation,
   PageNumbersConfig,
   PdfAnnotation,
+  TextAnnotation,
 } from '../utils/pdfEditorTypes';
 import {
   createAnnotationId,
   normalizeRotation,
   rotateAnnotationNormalized,
 } from '../utils/pdfEditorTypes';
-import { PageCanvasStage } from './pdf-editor/PageCanvasStage';
+import { MobileBottomControls } from './pdf-editor/MobileBottomControls';
+import { MobileTextEditorSheet } from './pdf-editor/MobileTextEditorSheet';
+import {
+  PageCanvasStage,
+  type PageAnalysisInfo,
+} from './pdf-editor/PageCanvasStage';
 import { PageThumbnailsSidebar } from './pdf-editor/PageThumbnailsSidebar';
 import { PropertiesPanel } from './pdf-editor/PropertiesPanel';
 import { SignatureModal } from './pdf-editor/SignatureModal';
 
 const MAX_HISTORY = 50;
+const ONBOARDING_STORAGE_KEY = 'ifh_edit_pdf_guide_dismissed';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -89,11 +106,15 @@ export function EditPdfWorkspace() {
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const exportUrlRef = useRef<string | null>(null);
+  const newlyCreatedTextIdRef = useRef<string | null>(null);
+  const savedScrollYRef = useRef<number | null>(null);
 
   const [docInfo, setDocInfo] = useState<LoadedDocInfo | null>(null);
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [mobileDrawer, setMobileDrawer] = useState<'pages' | 'options' | null>(null);
 
   // Document editing state + Undo / Redo stacks
   const [snapshot, setSnapshot] = useState<EditorDocumentSnapshot>({
@@ -105,13 +126,19 @@ export function EditPdfWorkspace() {
   const [assets, setAssets] = useState<Record<string, EditorAsset>>({});
   const [isDirty, setIsDirty] = useState(false);
 
+  // Active page text analysis cache (per sourcePageIndex:rotationDelta)
+  const [pageAnalysisMap, setPageAnalysisMap] = useState<
+    Record<string, PageAnalysisInfo>
+  >({});
+
   // UI & active tool state
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [activeTool, setActiveTool] = useState<EditorToolMode>('select');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
-  const [zoomPercent, setZoomPercent] = useState<number | 'fit'>('fit');
+  const [zoomMode, setZoomMode] = useState<number | 'fit-width' | 'fit-page'>('fit-width');
   const [effectiveZoom, setEffectiveZoom] = useState(100);
+  const [guideDismissed, setGuideDismissed] = useState(false);
 
   // Tool defaults
   const [defaultColor, setDefaultColor] = useState('#111827');
@@ -123,7 +150,7 @@ export function EditPdfWorkspace() {
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
   const [replacingAnnotationId, setReplacingAnnotationId] = useState<string | null>(null);
   const [pendingDeletePageIdx, setPendingDeletePageIdx] = useState<number | null>(null);
-  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'change-pdf' | 'reset-edits' | null>(null);
 
   // Export state
   const [exporting, setExporting] = useState(false);
@@ -140,13 +167,40 @@ export function EditPdfWorkspace() {
   );
 
   const activePage = snapshot.pages[activePageIndex] ?? null;
+  const activePageKey = activePage
+    ? `${activePage.sourcePageIndex}:${activePage.rotationDelta}`
+    : '';
+  const activeAnalysis = activePageKey ? pageAnalysisMap[activePageKey] : undefined;
 
   const selectedAnnotation = useMemo(() => {
     if (!activePage || !selectedId) return null;
     return activePage.annotations.find((a) => a.id === selectedId) ?? null;
   }, [activePage, selectedId]);
 
-  // Warn before closing tab with unsaved edits
+  const activeMobileEditingAnnotation = useMemo(() => {
+    if (!isMobileViewport || !activePage || !editingTextId) return null;
+    const found = activePage.annotations.find((a) => a.id === editingTextId);
+    if (!found || (found.type !== 'existing-text' && found.type !== 'text')) {
+      return null;
+    }
+    return found as ExistingTextEditAnnotation | TextAnnotation;
+  }, [isMobileViewport, activePage, editingTextId]);
+
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(ONBOARDING_STORAGE_KEY) === '1') {
+        setGuideDismissed(true);
+      }
+    } catch {
+      // Ignore storage access errors safely
+    }
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const syncViewport = () => setIsMobileViewport(mq.matches);
+    syncViewport();
+    mq.addEventListener('change', syncViewport);
+    return () => mq.removeEventListener('change', syncViewport);
+  }, []);
+
   useEffect(() => {
     if (!isDirty) return;
     const handler = (e: BeforeUnloadEvent) => {
@@ -157,7 +211,6 @@ export function EditPdfWorkspace() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [isDirty]);
 
-  // Cleanup PDF.js proxy and exported blob URL on unmount
   useEffect(() => {
     return () => {
       if (exportUrlRef.current) {
@@ -211,19 +264,26 @@ export function EditPdfWorkspace() {
     );
   }, [future, snapshot]);
 
-  const deleteSelectedAnnotation = useCallback(() => {
-    if (!selectedId || !activePage) return;
-    const nextPages = snapshot.pages.map((p, idx) =>
-      idx === activePageIndex
-        ? { ...p, annotations: p.annotations.filter((a) => a.id !== selectedId) }
-        : p
-    );
-    commitSnapshot({ ...snapshot, pages: nextPages });
-    setSelectedId(null);
-    setEditingTextId(null);
-  }, [selectedId, activePage, activePageIndex, snapshot, commitSnapshot]);
+  const deleteAnnotationById = useCallback(
+    (targetId: string) => {
+      if (!activePage) return;
+      const nextPages = snapshot.pages.map((p, idx) =>
+        idx === activePageIndex
+          ? { ...p, annotations: p.annotations.filter((a) => a.id !== targetId) }
+          : p
+      );
+      commitSnapshot({ ...snapshot, pages: nextPages });
+      if (selectedId === targetId) setSelectedId(null);
+      if (editingTextId === targetId) setEditingTextId(null);
+    },
+    [selectedId, editingTextId, activePage, activePageIndex, snapshot, commitSnapshot]
+  );
 
-  // Global keyboard shortcuts when document open
+  const deleteSelectedAnnotation = useCallback(() => {
+    if (!selectedId) return;
+    deleteAnnotationById(selectedId);
+  }, [selectedId, deleteAnnotationById]);
+
   useEffect(() => {
     if (!docInfo) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -276,6 +336,15 @@ export function EditPdfWorkspace() {
     setExportedResult(null);
   }
 
+  function dismissGuide() {
+    setGuideDismissed(true);
+    try {
+      window.sessionStorage.setItem(ONBOARDING_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage failures safely
+    }
+  }
+
   async function loadPdfFile(file: File | undefined) {
     if (!file) return;
     setError(null);
@@ -296,7 +365,6 @@ export function EditPdfWorkspace() {
     try {
       const arrayBuf = await file.arrayBuffer();
       const bytes = new Uint8Array(arrayBuf);
-      // PDF.js transfers buffer if passed directly unless sliced for reuse in pdf-lib
       const pdfjs = await getPdfJs();
       const loadingTask = pdfjs.getDocument({ data: bytes.slice() });
       const proxy = await loadingTask.promise;
@@ -323,6 +391,7 @@ export function EditPdfWorkspace() {
         proxy,
         loadingTask,
       });
+      setPageAnalysisMap({});
       setSnapshot({
         pages: initialPages,
         pageNumbers: { enabled: false, startNumber: 1, position: 'bottom-center' },
@@ -335,7 +404,7 @@ export function EditPdfWorkspace() {
       setActiveTool('select');
       setSelectedId(null);
       setEditingTextId(null);
-      setZoomPercent('fit');
+      setZoomMode('fit-width');
     } catch (err) {
       const name = err instanceof Error ? err.name : '';
       const msg = err instanceof Error ? err.message : '';
@@ -355,9 +424,10 @@ export function EditPdfWorkspace() {
     }
   }
 
-  function resetWorkspace() {
+  function closeDocumentWorkspace() {
     clearExportResult();
     setDocInfo(null);
+    setPageAnalysisMap({});
     setSnapshot({
       pages: [],
       pageNumbers: { enabled: false, startNumber: 1, position: 'bottom-center' },
@@ -369,11 +439,49 @@ export function EditPdfWorkspace() {
     setSelectedId(null);
     setEditingTextId(null);
     setError(null);
-    setConfirmResetOpen(false);
+    setConfirmAction(null);
   }
 
-  function handleCreateAnnotation(ann: PdfAnnotation) {
+  function resetCurrentDocumentEdits() {
+    if (!docInfo) return;
+    clearExportResult();
+    const initialPages: EditorPageState[] = Array.from(
+      { length: docInfo.proxy.numPages },
+      (_, idx) => ({
+        id: `pg-${idx}-${Date.now().toString(36)}`,
+        sourcePageIndex: idx,
+        rotationDelta: 0,
+        annotations: [],
+      })
+    );
+    commitSnapshot({
+      pages: initialPages,
+      pageNumbers: { enabled: false, startNumber: 1, position: 'bottom-center' },
+    });
+    setIsDirty(false);
+    setActivePageIndex(0);
+    setSelectedId(null);
+    setEditingTextId(null);
+    setConfirmAction(null);
+  }
+
+  const handlePageAnalyzed = useCallback((pageKey: string, info: PageAnalysisInfo) => {
+    setPageAnalysisMap((prev) => {
+      if (prev[pageKey] && prev[pageKey].blocks.length === info.blocks.length) {
+        return prev;
+      }
+      return { ...prev, [pageKey]: info };
+    });
+  }, []);
+
+  function handleCreateAnnotation(ann: PdfAnnotation, openTextEditor = false) {
     if (!activePage) return;
+    if (openTextEditor && isMobileViewport) {
+      savedScrollYRef.current = window.scrollY;
+      newlyCreatedTextIdRef.current = ann.id;
+    } else {
+      newlyCreatedTextIdRef.current = null;
+    }
     const nextPages = snapshot.pages.map((p, idx) =>
       idx === activePageIndex
         ? { ...p, annotations: [...p.annotations, ann] }
@@ -381,6 +489,9 @@ export function EditPdfWorkspace() {
     );
     commitSnapshot({ ...snapshot, pages: nextPages });
     setSelectedId(ann.id);
+    if (openTextEditor) {
+      setEditingTextId(ann.id);
+    }
   }
 
   function handleUpdateAnnotation(updated: PdfAnnotation, commitHistory = true) {
@@ -403,7 +514,9 @@ export function EditPdfWorkspace() {
   }
 
   function handleDuplicateSelected() {
-    if (!selectedAnnotation || !activePage) return;
+    if (!selectedAnnotation || !activePage || selectedAnnotation.type === 'existing-text') {
+      return;
+    }
     const dup: PdfAnnotation = (() => {
       const id = createAnnotationId(selectedAnnotation.type);
       if (selectedAnnotation.type === 'line' || selectedAnnotation.type === 'arrow') {
@@ -426,7 +539,10 @@ export function EditPdfWorkspace() {
           })),
         };
       }
-      if (selectedAnnotation.type === 'underline') {
+      if (
+        selectedAnnotation.type === 'underline' ||
+        selectedAnnotation.type === 'strikethrough'
+      ) {
         return {
           ...selectedAnnotation,
           id,
@@ -547,6 +663,8 @@ export function EditPdfWorkspace() {
       id: `pg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       sourcePageIndex: target.sourcePageIndex,
       rotationDelta: target.rotationDelta,
+      blankWidthPts: target.blankWidthPts,
+      blankHeightPts: target.blankHeightPts,
       annotations: target.annotations.map((ann) => ({
         ...ann,
         id: createAnnotationId(ann.type),
@@ -561,6 +679,28 @@ export function EditPdfWorkspace() {
     commitSnapshot({ ...snapshot, pages: nextPages });
     setActivePageIndex(pageIdx + 1);
     setSelectedId(null);
+  }
+
+  function handleInsertBlankPage(afterIndex: number) {
+    const bw = activeAnalysis?.pageWidthPts || 612;
+    const bh = activeAnalysis?.pageHeightPts || 792;
+    const blankPage: EditorPageState = {
+      id: `pg-blank-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      sourcePageIndex: -1,
+      rotationDelta: 0,
+      blankWidthPts: bw,
+      blankHeightPts: bh,
+      annotations: [],
+    };
+    const nextPages = [
+      ...snapshot.pages.slice(0, afterIndex + 1),
+      blankPage,
+      ...snapshot.pages.slice(afterIndex + 1),
+    ];
+    commitSnapshot({ ...snapshot, pages: nextPages });
+    setActivePageIndex(afterIndex + 1);
+    setSelectedId(null);
+    setEditingTextId(null);
   }
 
   function handleMovePage(fromIdx: number, toIdx: number) {
@@ -638,7 +778,6 @@ export function EditPdfWorkspace() {
         size: blob.size,
       });
 
-      // Trigger download immediately
       const a = document.createElement('a');
       a.href = url;
       a.download = outName;
@@ -663,21 +802,25 @@ export function EditPdfWorkspace() {
     icon: React.ComponentType<{ className?: string }>;
     tooltip: string;
   }> = [
-    { id: 'select', label: 'Select', icon: MousePointer2, tooltip: 'Select, move & resize' },
-    { id: 'text', label: 'Text', icon: Type, tooltip: 'Add text overlay box' },
-    { id: 'highlight', label: 'Highlight', icon: Highlighter, tooltip: 'Highlight area' },
-    { id: 'underline', label: 'Underline', icon: Underline, tooltip: 'Add underline' },
+    { id: 'select', label: 'Select', icon: MousePointer2, tooltip: 'Select, move & resize objects' },
+    { id: 'edit-text', label: 'Edit Text', icon: FileText, tooltip: 'Click existing PDF text to edit or delete' },
+    { id: 'text', label: 'Add Text', icon: Type, tooltip: 'Insert new customizable text box' },
+    { id: 'highlight', label: 'Highlight', icon: Highlighter, tooltip: 'Highlight region' },
+    { id: 'underline', label: 'Underline', icon: Underline, tooltip: 'Underline text' },
+    { id: 'strikethrough', label: 'Strike', icon: Strikethrough, tooltip: 'Strikethrough text' },
     { id: 'draw', label: 'Draw', icon: Pencil, tooltip: 'Freehand pen drawing' },
+    { id: 'marker', label: 'Marker', icon: Paintbrush, tooltip: 'Semi-transparent marker stroke' },
     { id: 'rect', label: 'Rectangle', icon: Square, tooltip: 'Draw rectangle outline' },
     { id: 'ellipse', label: 'Circle', icon: Circle, tooltip: 'Draw circle or oval' },
     { id: 'line', label: 'Line', icon: Minus, tooltip: 'Draw straight line' },
     { id: 'arrow', label: 'Arrow', icon: MoveUpRight, tooltip: 'Draw arrow pointer' },
-    { id: 'whiteout', label: 'Whiteout', icon: Eraser, tooltip: 'Cover visually with white box' },
+    { id: 'note', label: 'Note', icon: StickyNote, tooltip: 'Add sticky note comment' },
+    { id: 'whiteout', label: 'Whiteout', icon: Eraser, tooltip: 'Visual white cover box' },
   ];
 
   if (!docInfo) {
     return (
-      <div className="panel-3d bg-white border border-zinc-200 rounded-3xl p-4 sm:p-8 max-w-4xl mx-auto">
+      <div className="panel-3d bg-white border border-zinc-200 rounded-3xl p-4 sm:p-8 max-w-4xl mx-auto space-y-6">
         <input
           ref={pdfInputRef}
           type="file"
@@ -709,7 +852,7 @@ export function EditPdfWorkspace() {
               pdfInputRef.current?.click();
             }
           }}
-          className={`w-full border-2 border-dashed rounded-2xl py-14 sm:py-20 px-6 flex flex-col items-center text-center gap-3 transition-colors cursor-pointer ${
+          className={`w-full border-2 border-dashed rounded-2xl py-12 sm:py-16 px-6 flex flex-col items-center text-center gap-3 transition-colors cursor-pointer ${
             dragOver
               ? 'border-brand bg-rose-50/40'
               : 'border-zinc-300 hover:border-brand bg-white'
@@ -725,11 +868,11 @@ export function EditPdfWorkspace() {
           <span className="text-lg font-bold text-zinc-900">
             {loadingPdf ? 'Loading PDF in browser…' : 'Drop PDF here or browse file'}
           </span>
-          <span className="text-sm text-zinc-500 max-w-md">
-            Add text overlays, signatures, images, highlights, shapes, and reorder or
-            rotate pages — 100% locally in your browser with zero uploads.
+          <span className="text-sm text-zinc-500 max-w-lg">
+            Edit existing PDF text, add new text boxes, sign, highlight, strike through,
+            leave sticky comments, insert images, and organize pages directly in your browser.
           </span>
-          <span className="btn-3d mt-2 inline-flex items-center gap-2 bg-brand text-white text-sm font-semibold rounded-full px-7 py-3">
+          <span className="btn-3d mt-2 inline-flex items-center gap-2 bg-brand text-white text-sm font-semibold rounded-full px-7 py-3 min-h-[44px]">
             Select PDF File
           </span>
         </div>
@@ -737,18 +880,56 @@ export function EditPdfWorkspace() {
         {error && (
           <div
             role="alert"
-            className="mt-4 flex items-start gap-2.5 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3"
+            className="flex items-start gap-2.5 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3"
           >
             <AlertCircle className="size-4 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
+
+        {/* Clear Capabilities, Privacy & Limitations Overview */}
+        <div className="grid sm:grid-cols-3 gap-3 text-left">
+          <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4">
+            <p className="text-xs font-bold text-zinc-900 mb-1">
+              Edit Text &amp; Add Text
+            </p>
+            <p className="text-xs text-zinc-600 leading-relaxed">
+              Modify or delete existing selectable PDF text lines, change size or color, or add new text boxes anywhere.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4">
+            <p className="text-xs font-bold text-zinc-900 mb-1">
+              Sign, Annotate &amp; Images
+            </p>
+            <p className="text-xs text-zinc-600 leading-relaxed">
+              Draw, type, or upload signatures; add highlights, underlines, strikethroughs, shapes, sticky notes, and PNG/JPG/WEBP images.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4">
+            <p className="text-xs font-bold text-zinc-900 mb-1">
+              Organize &amp; Export
+            </p>
+            <p className="text-xs text-zinc-600 leading-relaxed">
+              Rotate, reorder, duplicate, delete, insert blank pages, add footer page numbers, and export cleanly.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-600 bg-zinc-50 border border-zinc-200/80 rounded-xl px-4 py-3">
+          <span className="inline-flex items-center gap-2 font-medium text-zinc-800">
+            <Lock className="size-3.5 text-emerald-600 shrink-0" />
+            Your PDF is processed locally in your browser. The document is not uploaded to our editing server.
+          </span>
+          <span className="text-zinc-500">
+            Note: Scanned image-only PDFs have no selectable text layer; Whiteout is visual cover only.
+          </span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm p-3 sm:p-4 space-y-3">
+    <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm p-3 sm:p-4 space-y-3 overflow-x-clip">
       <input
         ref={pdfInputRef}
         type="file"
@@ -770,11 +951,165 @@ export function EditPdfWorkspace() {
         }}
       />
 
-      {/* Document Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
-        <div className="min-w-0 flex items-center gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-zinc-900 truncate max-w-[200px] sm:max-w-xs">
+      {/* Mobile Compact Header (< lg) — designed cleanly for 320px–430px viewports */}
+      <div className="lg:hidden space-y-2 border-b border-zinc-200 pb-2.5">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-zinc-900 truncate">{docInfo.name}</p>
+            <p className="text-[11px] text-zinc-500 tabular-nums">
+              {formatBytes(docInfo.size)} · {snapshot.pages.length} page
+              {snapshot.pages.length === 1 ? '' : 's'}
+            </p>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (isDirty) setConfirmAction('reset-edits');
+              }}
+              disabled={!isDirty}
+              aria-label="Reset edits"
+              title="Reset edits"
+              className="size-11 rounded-lg border border-zinc-200 text-zinc-700 grid place-items-center disabled:opacity-35"
+            >
+              <RotateCcw className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isDirty) {
+                  setConfirmAction('change-pdf');
+                } else {
+                  closeDocumentWorkspace();
+                }
+              }}
+              aria-label="Change PDF"
+              title="Change PDF"
+              className="size-11 rounded-lg border border-zinc-200 text-zinc-700 grid place-items-center"
+            >
+              <FileUp className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleExportPdf()}
+              disabled={exporting}
+              className="btn-3d min-h-[44px] px-3 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-60"
+            >
+              {exporting ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <Download className="size-4" />
+              )}
+              <span>{exporting ? 'Saving…' : 'Export'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-1.5 flex-wrap">
+          <div className="flex items-center border border-zinc-200 rounded-lg bg-zinc-50/70">
+            <button
+              type="button"
+              onClick={() => setActivePageIndex((i) => Math.max(0, i - 1))}
+              disabled={activePageIndex === 0}
+              aria-label="Previous page"
+              className="size-11 grid place-items-center text-zinc-700 disabled:opacity-35"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <span className="px-1.5 text-[11px] font-semibold text-zinc-800 tabular-nums whitespace-nowrap">
+              {activePageIndex + 1}/{snapshot.pages.length}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setActivePageIndex((i) =>
+                  Math.min(snapshot.pages.length - 1, i + 1)
+                )
+              }
+              disabled={activePageIndex >= snapshot.pages.length - 1}
+              aria-label="Next page"
+              className="size-11 grid place-items-center text-zinc-700 disabled:opacity-35"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+
+          <div className="flex items-center border border-zinc-200 rounded-lg bg-zinc-50/70">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={past.length === 0}
+              aria-label="Undo"
+              className="size-11 grid place-items-center text-zinc-700 disabled:opacity-35"
+            >
+              <Undo2 className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={future.length === 0}
+              aria-label="Redo"
+              className="size-11 grid place-items-center text-zinc-700 border-l border-zinc-200 disabled:opacity-35"
+            >
+              <Redo2 className="size-4" />
+            </button>
+          </div>
+
+          <div className="flex items-center border border-zinc-200 rounded-lg bg-zinc-50/70">
+            <button
+              type="button"
+              onClick={() => setZoomMode(Math.max(50, effectiveZoom - 25))}
+              aria-label="Zoom out"
+              className="size-11 grid place-items-center text-zinc-700"
+            >
+              <ZoomOut className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setZoomMode((prev) =>
+                  prev === 'fit-width'
+                    ? 'fit-page'
+                    : prev === 'fit-page'
+                      ? 100
+                      : 'fit-width'
+                )
+              }
+              aria-label="Cycle zoom mode"
+              className="min-h-[44px] px-1.5 text-[11px] font-semibold text-zinc-800 tabular-nums whitespace-nowrap"
+            >
+              {effectiveZoom}%
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoomMode(Math.min(200, effectiveZoom + 25))}
+              aria-label="Zoom in"
+              className="size-11 grid place-items-center text-zinc-700"
+            >
+              <ZoomIn className="size-4" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              savedScrollYRef.current = window.scrollY;
+              setMobileDrawer('options');
+            }}
+            aria-label="Tool and text options"
+            title="Tool and text options"
+            className="size-11 rounded-lg border border-zinc-200 bg-zinc-50/70 grid place-items-center text-zinc-700"
+          >
+            <SlidersHorizontal className="size-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Desktop Top Bar (>= lg) */}
+      <div className="hidden lg:flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-200 pb-3">
+        <div className="min-w-0 flex flex-wrap items-center gap-2">
+          <div className="min-w-0 mr-1">
+            <p className="text-sm font-bold text-zinc-900 truncate max-w-[190px] sm:max-w-xs">
               {docInfo.name}
             </p>
             <p className="text-xs text-zinc-500 tabular-nums">
@@ -786,12 +1121,25 @@ export function EditPdfWorkspace() {
             type="button"
             onClick={() => {
               if (isDirty) {
-                setConfirmResetOpen(true);
-              } else {
-                resetWorkspace();
+                setConfirmAction('reset-edits');
               }
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-900 border border-zinc-200 rounded-lg px-2.5 py-1.5 whitespace-nowrap shrink-0"
+            disabled={!isDirty}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-900 border border-zinc-200 rounded-lg px-2.5 py-2 whitespace-nowrap shrink-0 disabled:opacity-40 disabled:pointer-events-none"
+            title="Reset all changes back to the original uploaded PDF"
+          >
+            <RotateCcw className="size-3.5" /> Reset Edits
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (isDirty) {
+                setConfirmAction('change-pdf');
+              } else {
+                closeDocumentWorkspace();
+              }
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-900 border border-zinc-200 rounded-lg px-2.5 py-2 whitespace-nowrap shrink-0"
             title="Close current document and pick another PDF"
           >
             <FileUp className="size-3.5" /> Change PDF
@@ -800,7 +1148,6 @@ export function EditPdfWorkspace() {
 
         {/* Page Nav, Zoom & Undo/Redo + Export */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Page navigation */}
           <div className="flex items-center border border-zinc-200 rounded-lg bg-zinc-50/70">
             <button
               type="button"
@@ -808,7 +1155,7 @@ export function EditPdfWorkspace() {
               disabled={activePageIndex === 0}
               aria-label="Previous page"
               title="Previous page"
-              className="p-1.5 text-zinc-700 hover:bg-white rounded-l-lg disabled:opacity-35"
+              className="p-2 text-zinc-700 hover:bg-white rounded-l-lg disabled:opacity-35"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -825,20 +1172,19 @@ export function EditPdfWorkspace() {
               disabled={activePageIndex >= snapshot.pages.length - 1}
               aria-label="Next page"
               title="Next page"
-              className="p-1.5 text-zinc-700 hover:bg-white rounded-r-lg disabled:opacity-35"
+              className="p-2 text-zinc-700 hover:bg-white rounded-r-lg disabled:opacity-35"
             >
               <ChevronRight className="size-4" />
             </button>
           </div>
 
-          {/* Active Page Quick Rotate */}
           <div className="flex items-center border border-zinc-200 rounded-lg bg-zinc-50/70">
             <button
               type="button"
               onClick={() => handleRotatePage(activePageIndex, 'ccw')}
               aria-label="Rotate active page counter-clockwise"
               title="Rotate active page 90° left"
-              className="p-1.5 text-zinc-700 hover:bg-white rounded-l-lg"
+              className="p-2 text-zinc-700 hover:bg-white rounded-l-lg"
             >
               <RotateCcw className="size-4" />
             </button>
@@ -847,45 +1193,57 @@ export function EditPdfWorkspace() {
               onClick={() => handleRotatePage(activePageIndex, 'cw')}
               aria-label="Rotate active page clockwise"
               title="Rotate active page 90° right"
-              className="p-1.5 text-zinc-700 hover:bg-white rounded-r-lg border-l border-zinc-200"
+              className="p-2 text-zinc-700 hover:bg-white rounded-r-lg border-l border-zinc-200"
             >
               <RotateCw className="size-4" />
             </button>
           </div>
 
-          {/* Zoom Controls */}
           <div className="flex items-center border border-zinc-200 rounded-lg bg-zinc-50/70">
             <button
               type="button"
-              onClick={() => setZoomPercent(Math.max(50, effectiveZoom - 25))}
+              onClick={() => setZoomMode(Math.max(50, effectiveZoom - 25))}
               aria-label="Zoom out"
               title="Zoom out"
-              className="p-1.5 text-zinc-700 hover:bg-white rounded-l-lg"
+              className="p-2 text-zinc-700 hover:bg-white rounded-l-lg"
             >
               <ZoomOut className="size-4" />
             </button>
             <button
               type="button"
               onClick={() =>
-                setZoomPercent((prev) => (prev === 'fit' ? 100 : 'fit'))
+                setZoomMode((prev) =>
+                  prev === 'fit-width'
+                    ? 'fit-page'
+                    : prev === 'fit-page'
+                      ? 100
+                      : 'fit-width'
+                )
               }
-              title="Toggle Fit width / 100%"
-              className="px-2 text-xs font-semibold text-zinc-800 tabular-nums whitespace-nowrap hover:bg-white py-1"
+              title="Cycle Fit Width / Fit Page / 100%"
+              className="px-2.5 py-2 text-xs font-semibold text-zinc-800 tabular-nums whitespace-nowrap hover:bg-white inline-flex items-center gap-1"
             >
-              {zoomPercent === 'fit' ? `Fit (${effectiveZoom}%)` : `${zoomPercent}%`}
+              {zoomMode === 'fit-width' ? (
+                `Fit W (${effectiveZoom}%)`
+              ) : zoomMode === 'fit-page' ? (
+                <>
+                  <Maximize2 className="size-3" /> Fit P ({effectiveZoom}%)
+                </>
+              ) : (
+                `${zoomMode}%`
+              )}
             </button>
             <button
               type="button"
-              onClick={() => setZoomPercent(Math.min(200, effectiveZoom + 25))}
+              onClick={() => setZoomMode(Math.min(200, effectiveZoom + 25))}
               aria-label="Zoom in"
               title="Zoom in"
-              className="p-1.5 text-zinc-700 hover:bg-white rounded-r-lg"
+              className="p-2 text-zinc-700 hover:bg-white rounded-r-lg"
             >
               <ZoomIn className="size-4" />
             </button>
           </div>
 
-          {/* Undo & Redo */}
           <div className="flex items-center border border-zinc-200 rounded-lg bg-zinc-50/70">
             <button
               type="button"
@@ -893,7 +1251,7 @@ export function EditPdfWorkspace() {
               disabled={past.length === 0}
               aria-label="Undo"
               title="Undo (Ctrl+Z)"
-              className="p-1.5 text-zinc-700 hover:bg-white rounded-l-lg disabled:opacity-35"
+              className="p-2 text-zinc-700 hover:bg-white rounded-l-lg disabled:opacity-35"
             >
               <Undo2 className="size-4" />
             </button>
@@ -903,18 +1261,17 @@ export function EditPdfWorkspace() {
               disabled={future.length === 0}
               aria-label="Redo"
               title="Redo (Ctrl+Y)"
-              className="p-1.5 text-zinc-700 hover:bg-white rounded-r-lg border-l border-zinc-200 disabled:opacity-35"
+              className="p-2 text-zinc-700 hover:bg-white rounded-r-lg border-l border-zinc-200 disabled:opacity-35"
             >
               <Redo2 className="size-4" />
             </button>
           </div>
 
-          {/* Primary Export CTA */}
           <button
             type="button"
             onClick={() => void handleExportPdf()}
             disabled={exporting}
-            className="btn-3d inline-flex items-center gap-2 bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold rounded-lg px-4 py-2 whitespace-nowrap shrink-0 disabled:opacity-60"
+            className="btn-3d inline-flex items-center gap-2 bg-brand hover:bg-brand-dark text-white text-xs sm:text-sm font-semibold rounded-lg px-4 py-2.5 whitespace-nowrap shrink-0 disabled:opacity-60"
           >
             {exporting ? (
               <LoaderCircle className="size-4 animate-spin" />
@@ -926,11 +1283,11 @@ export function EditPdfWorkspace() {
         </div>
       </div>
 
-      {/* Editor Actions Toolbar */}
+      {/* Desktop Editor Actions Toolbar (hidden on mobile; mobile uses bottom dock) */}
       <div
         role="toolbar"
         aria-label="PDF editing tools"
-        className="flex items-center gap-1.5 overflow-x-auto pb-1"
+        className="hidden lg:flex items-center gap-1.5 overflow-x-auto pb-1"
       >
         {toolsList.map((t) => {
           const Icon = t.icon;
@@ -941,14 +1298,14 @@ export function EditPdfWorkspace() {
               type="button"
               onClick={() => {
                 setActiveTool(t.id);
-                if (t.id !== 'select') {
+                if (t.id !== 'select' && t.id !== 'edit-text') {
                   setSelectedId(null);
                   setEditingTextId(null);
                 }
               }}
               title={t.tooltip}
               aria-pressed={isActive}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors ${
                 isActive
                   ? 'bg-zinc-900 text-white border-zinc-900'
                   : 'bg-white text-zinc-700 border-zinc-200 hover:border-zinc-400 hover:text-zinc-900'
@@ -968,8 +1325,8 @@ export function EditPdfWorkspace() {
             setReplacingAnnotationId(null);
             setSignatureModalOpen(true);
           }}
-          title="Draw or upload a signature"
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border border-zinc-200 bg-white text-zinc-800 hover:border-brand hover:text-brand transition-colors"
+          title="Draw, type, or upload a signature"
+          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border border-zinc-200 bg-white text-zinc-800 hover:border-brand hover:text-brand transition-colors"
         >
           <PenTool className="size-3.5" />
           <span>Sign</span>
@@ -982,12 +1339,50 @@ export function EditPdfWorkspace() {
             imageInputRef.current?.click();
           }}
           title="Insert PNG, JPG or WEBP image"
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border border-zinc-200 bg-white text-zinc-800 hover:border-brand hover:text-brand transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border border-zinc-200 bg-white text-zinc-800 hover:border-brand hover:text-brand transition-colors"
         >
           <ImagePlus className="size-3.5" />
           <span>Image</span>
         </button>
       </div>
+
+      {/* Dismissible First-Use Guide */}
+      {!guideDismissed && (
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs text-sky-950">
+          <div className="flex items-start gap-2.5">
+            <Info className="size-4 text-sky-600 shrink-0 mt-0.5" />
+            <div className="space-y-0.5 leading-relaxed">
+              <p>
+                <strong>Edit Existing Text:</strong> Click <strong>Edit Text</strong> in the toolbar (or double-click any existing text line) to change or delete words in place.
+              </p>
+              <p>
+                <strong>Add New Text:</strong> Pick <strong>Add Text</strong> and click anywhere on the page to insert a fresh text box. Use <strong>Sign</strong> to draw, type, or upload a signature.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={dismissGuide}
+            aria-label="Dismiss editing guide"
+            className="p-1 rounded-md text-sky-700 hover:bg-sky-100 shrink-0"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Scanned PDF Honest Warning */}
+      {activeAnalysis?.isLikelyScanned && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 text-xs font-medium text-amber-950 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5"
+        >
+          <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+          <span>
+            <strong>Scanned or image-only PDF page detected:</strong> No selectable text layer was found on page {activePageIndex + 1}. Scanned pages require OCR to make text directly editable; you can still cover areas with <strong>Whiteout</strong> and add text using <strong>Add Text</strong>, signatures, and annotations.
+          </span>
+        </div>
+      )}
 
       {/* Error & Download Confirmation Banners */}
       {error && (
@@ -1006,7 +1401,7 @@ export function EditPdfWorkspace() {
             <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
             <span>
               Ready: <strong>{exportedResult.name}</strong> (
-              {formatBytes(exportedResult.size)})
+              {formatBytes(exportedResult.size)}) — edits preserved locally. You can keep editing or download again.
             </span>
           </div>
           <a
@@ -1020,11 +1415,12 @@ export function EditPdfWorkspace() {
       )}
 
       {/* Main 3-Pane Editor Layout */}
-      <div className="flex flex-col lg:flex-row gap-3 items-stretch">
+      <div className="flex flex-col lg:flex-row gap-3 items-stretch min-w-0">
         <PageThumbnailsSidebar
           pdfDoc={docInfo.proxy}
           pages={snapshot.pages}
           activePageIndex={activePageIndex}
+          variant="sidebar"
           onSelectPage={(idx) => {
             setActivePageIndex(idx);
             setSelectedId(null);
@@ -1033,29 +1429,42 @@ export function EditPdfWorkspace() {
           onRotatePage={handleRotatePage}
           onDuplicatePage={handleDuplicatePage}
           onMovePage={handleMovePage}
+          onInsertBlankPage={handleInsertBlankPage}
           onRequestDeletePage={(idx) => setPendingDeletePageIdx(idx)}
         />
 
         {activePage && (
           <PageCanvasStage
             pdfDoc={docInfo.proxy}
+            sourceBytes={docInfo.bytes}
             pageState={activePage}
             pageIndex={activePageIndex}
             assets={assets}
             activeTool={activeTool}
             selectedId={selectedId}
             editingTextId={editingTextId}
-            zoomPercent={zoomPercent}
+            zoomMode={zoomMode}
             defaultColor={defaultColor}
             defaultStrokeWidth={defaultStrokeWidth}
             defaultFontSize={defaultFontSize}
             defaultHighlightOpacity={defaultHighlightOpacity}
             pageNumbers={snapshot.pageNumbers}
+            detectedBlocks={activeAnalysis?.blocks ?? []}
+            isMobileViewport={isMobileViewport}
+            onPinchZoomChange={setZoomMode}
+            onPageAnalyzed={handlePageAnalyzed}
             onSelectAnnotation={setSelectedId}
-            onStartEditText={setEditingTextId}
+            onStartEditText={(id) => {
+              if (id && isMobileViewport) {
+                savedScrollYRef.current = window.scrollY;
+                newlyCreatedTextIdRef.current = null;
+              }
+              setEditingTextId(id);
+            }}
             onToolUsedReturnToSelect={() => setActiveTool('select')}
             onCreateAnnotation={handleCreateAnnotation}
             onUpdateAnnotationLive={handleUpdateAnnotation}
+            onDeleteAnnotation={deleteAnnotationById}
             onEffectiveScaleChange={setEffectiveZoom}
           />
         )}
@@ -1071,6 +1480,9 @@ export function EditPdfWorkspace() {
           pageNumbers={snapshot.pageNumbers}
           currentPageNumber={activePageIndex + 1}
           totalPages={snapshot.pages.length}
+          detectedBlocksCount={activeAnalysis?.blocks.length ?? 0}
+          isLikelyScannedPage={Boolean(activeAnalysis?.isLikelyScanned)}
+          variant="sidebar"
           onChangeDefaultColor={setDefaultColor}
           onChangeDefaultStrokeWidth={setDefaultStrokeWidth}
           onChangeDefaultFontSize={setDefaultFontSize}
@@ -1089,6 +1501,59 @@ export function EditPdfWorkspace() {
           }}
           onChangePageNumbers={handleChangePageNumbers}
         />
+      </div>
+
+      {/* Mobile Sticky Bottom Dock (< lg) */}
+      <MobileBottomControls
+        activeTool={activeTool}
+        selectedAnnotation={selectedAnnotation}
+        pageCount={snapshot.pages.length}
+        activePageIndex={activePageIndex}
+        onSelectTool={(t) => {
+          setActiveTool(t);
+          if (t !== 'select' && t !== 'edit-text') {
+            setSelectedId(null);
+            setEditingTextId(null);
+          }
+        }}
+        onOpenSignature={() => {
+          setReplacingAnnotationId(null);
+          setSignatureModalOpen(true);
+        }}
+        onOpenImagePicker={() => {
+          setReplacingAnnotationId(null);
+          imageInputRef.current?.click();
+        }}
+        onOpenPagesDrawer={() => {
+          savedScrollYRef.current = window.scrollY;
+          setMobileDrawer('pages');
+        }}
+        onOpenOptionsDrawer={() => {
+          savedScrollYRef.current = window.scrollY;
+          setMobileDrawer('options');
+        }}
+        onEditSelectedText={() => {
+          if (selectedId) {
+            savedScrollYRef.current = window.scrollY;
+            newlyCreatedTextIdRef.current = null;
+            setEditingTextId(selectedId);
+          }
+        }}
+        onDuplicateSelected={handleDuplicateSelected}
+        onDeleteSelected={deleteSelectedAnnotation}
+      />
+
+      {/* Local Browser Privacy Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100 text-[11px] text-zinc-500">
+        <span className="inline-flex items-center gap-1.5">
+          <Lock className="size-3 text-emerald-600 shrink-0" />
+          Your PDF is processed locally in your browser. The document is not uploaded to our editing server.
+        </span>
+        {activeAnalysis?.hasSubsetFonts && (
+          <span>
+            Page uses embedded/subset fonts; edited existing text renders cleanly with compatible PDF standard fonts.
+          </span>
+        )}
       </div>
 
       {/* Signature Modal */}
@@ -1145,8 +1610,8 @@ export function EditPdfWorkspace() {
         </div>
       )}
 
-      {/* Discard Unsaved Changes Confirmation Dialog */}
-      {confirmResetOpen && (
+      {/* Discard / Reset Changes Confirmation Dialog */}
+      {confirmAction && (
         <div
           className="fixed inset-0 z-50 bg-zinc-950/50 flex items-center justify-center p-4"
           role="dialog"
@@ -1154,27 +1619,213 @@ export function EditPdfWorkspace() {
         >
           <div className="bg-white border border-zinc-200 rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
             <h3 className="text-base font-bold text-zinc-900">
-              Discard current PDF edits?
+              {confirmAction === 'reset-edits'
+                ? 'Reset all edits on this PDF?'
+                : 'Discard current PDF edits?'}
             </h3>
             <p className="text-sm text-zinc-600">
-              You have unsaved edits on <strong>{docInfo.name}</strong>. Closing this
-              file will clear your current annotations and page changes.
+              {confirmAction === 'reset-edits'
+                ? `This restores "${docInfo.name}" to its original pages and clears your annotations. You can Undo this reset if needed.`
+                : `You have unsaved edits on "${docInfo.name}". Closing this file will clear your current annotations and page changes.`}
             </p>
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setConfirmResetOpen(false)}
+                onClick={() => setConfirmAction(null)}
                 className="px-4 py-2 text-xs font-semibold text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50"
               >
                 Keep Editing
               </button>
               <button
                 type="button"
-                onClick={resetWorkspace}
+                onClick={
+                  confirmAction === 'reset-edits'
+                    ? resetCurrentDocumentEdits
+                    : closeDocumentWorkspace
+                }
                 className="px-4 py-2 text-xs font-semibold text-white bg-brand hover:bg-brand-dark rounded-lg"
               >
-                Discard & Change PDF
+                {confirmAction === 'reset-edits'
+                  ? 'Reset Edits'
+                  : 'Discard & Change PDF'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Keyboard-Safe Text Editor Sheet (< lg) */}
+      {isMobileViewport && activeMobileEditingAnnotation && (
+        <MobileTextEditorSheet
+          annotation={activeMobileEditingAnnotation}
+          onSave={(updated) => {
+            newlyCreatedTextIdRef.current = null;
+            handleUpdateAnnotation(updated, true);
+            setEditingTextId(null);
+            if (savedScrollYRef.current !== null) {
+              const y = savedScrollYRef.current;
+              savedScrollYRef.current = null;
+              window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+            }
+          }}
+          onCancel={() => {
+            const activeEditId = editingTextId;
+            setEditingTextId(null);
+            if (
+              activeEditId &&
+              newlyCreatedTextIdRef.current === activeEditId &&
+              past.length > 0
+            ) {
+              newlyCreatedTextIdRef.current = null;
+              const prevSnap = past[past.length - 1];
+              setPast((p) => p.slice(0, -1));
+              setSnapshot(prevSnap);
+              setSelectedId(null);
+            } else {
+              newlyCreatedTextIdRef.current = null;
+            }
+            if (savedScrollYRef.current !== null) {
+              const y = savedScrollYRef.current;
+              savedScrollYRef.current = null;
+              window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+            }
+          }}
+          onDelete={(id) => {
+            newlyCreatedTextIdRef.current = null;
+            deleteAnnotationById(id);
+            setEditingTextId(null);
+            if (savedScrollYRef.current !== null) {
+              const y = savedScrollYRef.current;
+              savedScrollYRef.current = null;
+              window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+            }
+          }}
+        />
+      )}
+
+      {/* Mobile Collapsible Pages Drawer (< lg) */}
+      {mobileDrawer === 'pages' && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-zinc-950/55 flex items-end sm:items-center justify-center p-2.5"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Manage PDF pages"
+        >
+          <div className="bg-white border border-zinc-200 rounded-2xl shadow-2xl w-full max-w-md max-h-[84dvh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200 shrink-0">
+              <span className="text-sm font-bold text-zinc-900">
+                Pages ({snapshot.pages.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileDrawer(null);
+                  if (savedScrollYRef.current !== null) {
+                    const y = savedScrollYRef.current;
+                    savedScrollYRef.current = null;
+                    window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+                  }
+                }}
+                className="min-h-[44px] px-3 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700"
+              >
+                Done
+              </button>
+            </div>
+            <div className="p-3 overflow-y-auto flex-1">
+              <PageThumbnailsSidebar
+                pdfDoc={docInfo.proxy}
+                pages={snapshot.pages}
+                activePageIndex={activePageIndex}
+                variant="drawer"
+                onSelectPage={(idx) => {
+                  setActivePageIndex(idx);
+                  setSelectedId(null);
+                  setEditingTextId(null);
+                  setMobileDrawer(null);
+                  savedScrollYRef.current = null;
+                }}
+                onRotatePage={handleRotatePage}
+                onDuplicatePage={handleDuplicatePage}
+                onMovePage={handleMovePage}
+                onInsertBlankPage={handleInsertBlankPage}
+                onRequestDeletePage={(idx) => {
+                  setMobileDrawer(null);
+                  setPendingDeletePageIdx(idx);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Collapsible Options Drawer (< lg) */}
+      {mobileDrawer === 'options' && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-zinc-950/55 flex items-end sm:items-center justify-center p-2.5"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tool and selection options"
+        >
+          <div className="bg-zinc-50 border border-zinc-200 rounded-2xl shadow-2xl w-full max-w-md max-h-[84dvh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-zinc-200 shrink-0">
+              <span className="text-sm font-bold text-zinc-900">
+                {selectedAnnotation ? 'Selected Item Options' : 'Tool Options'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileDrawer(null);
+                  if (savedScrollYRef.current !== null) {
+                    const y = savedScrollYRef.current;
+                    savedScrollYRef.current = null;
+                    window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+                  }
+                }}
+                className="min-h-[44px] px-3 rounded-xl bg-zinc-900 text-white text-xs font-semibold"
+              >
+                Done
+              </button>
+            </div>
+            <div className="p-3 overflow-y-auto flex-1">
+              <PropertiesPanel
+                activeTool={activeTool}
+                selectedAnnotation={selectedAnnotation}
+                assets={assets}
+                defaultColor={defaultColor}
+                defaultStrokeWidth={defaultStrokeWidth}
+                defaultFontSize={defaultFontSize}
+                defaultHighlightOpacity={defaultHighlightOpacity}
+                pageNumbers={snapshot.pageNumbers}
+                currentPageNumber={activePageIndex + 1}
+                totalPages={snapshot.pages.length}
+                detectedBlocksCount={activeAnalysis?.blocks.length ?? 0}
+                isLikelyScannedPage={Boolean(activeAnalysis?.isLikelyScanned)}
+                variant="drawer"
+                onChangeDefaultColor={setDefaultColor}
+                onChangeDefaultStrokeWidth={setDefaultStrokeWidth}
+                onChangeDefaultFontSize={setDefaultFontSize}
+                onChangeDefaultHighlightOpacity={setDefaultHighlightOpacity}
+                onUpdateAnnotation={handleUpdateAnnotation}
+                onDeleteSelected={() => {
+                  deleteSelectedAnnotation();
+                  setMobileDrawer(null);
+                }}
+                onDuplicateSelected={() => {
+                  handleDuplicateSelected();
+                  setMobileDrawer(null);
+                }}
+                onReplaceSelectedImage={(kind) => {
+                  if (!selectedAnnotation) return;
+                  setMobileDrawer(null);
+                  setReplacingAnnotationId(selectedAnnotation.id);
+                  if (kind === 'signature') {
+                    setSignatureModalOpen(true);
+                  } else {
+                    imageInputRef.current?.click();
+                  }
+                }}
+                onChangePageNumbers={handleChangePageNumbers}
+              />
             </div>
           </div>
         </div>

@@ -26,7 +26,9 @@ export interface PdfToolDef {
   useCases?: ToolUseCase[];
   limitations?: string[];
   troubleshooting?: ToolTroubleshootingItem[];
+  guides?: Array<{ title: string; body: string }>;
   faq: ToolFaq[];
+  relatedPdfSlugs?: string[];
   relatedImageSlugs?: string[];
 }
 
@@ -34,89 +36,132 @@ export const PDF_TOOLS: PdfToolDef[] = [
   {
     slug: 'edit-pdf',
     name: 'Edit PDF',
-    h1: 'Edit PDF Online Free — Add Text, Sign, Annotate & Organize',
-    tagline: 'Add text, sign, annotate and manage pages.',
+    h1: 'Edit PDF Online Free – Edit Text, Sign & Annotate',
+    tagline: 'Edit existing text, add text, sign, annotate and manage pages.',
     description:
-      'Add text overlays, signatures, images, highlights, shapes, freehand drawings and organize PDF pages directly in your browser.',
-    seoTitle: 'Edit PDF Online Free – Add Text, Sign & Annotate PDF',
+      'Edit existing PDF text, insert new text boxes, sign, highlight, strike through, leave sticky notes, insert images, and organize pages directly in your browser.',
+    seoTitle: 'Edit PDF Online Free – Edit Text, Sign & Annotate PDFs | ImageFitHub',
     seoDescription:
-      'Edit PDF files online for free. Add text, signatures, images, highlights, annotations and manage PDF pages directly in your browser.',
+      'Edit PDF text online for free. Replace existing text, add text, sign, annotate, organize pages and export PDFs directly in your browser. No account required.',
     category: 'Edit',
     accept: 'pdf',
     multiple: false,
     color: 'text-rose-600',
     bg: 'bg-rose-50',
     overview:
-      'Need to fill out a form, sign an agreement, highlight key clauses, insert a logo, or rearrange scanned pages without installing desktop software or uploading files to an external editor? ImageFitHub Edit PDF gives you a browser-based document workspace powered locally by PDF.js and pdf-lib. New text is added cleanly as customizable text overlays on top of existing pages rather than rewriting original embedded PDF text streams, and Whiteout places an opaque visual cover box rather than permanent cryptographic redaction.',
+      'Need to update words or figures on an existing PDF, fill out a form, sign an agreement, highlight or strike through clauses, insert an image, or reorganize pages without installing desktop software? ImageFitHub Edit PDF gives you a complete browser workspace powered locally by PDF.js and pdf-lib. You can edit or delete existing selectable PDF text lines directly, place new text boxes anywhere, annotate with shapes and sticky comments, and organize pages—all without uploading files to any server.',
     howItWorks:
-      'Your browser lazy-loads PDF.js to render crisp interactive page previews on canvas while keeping page edits, rotation changes, drawn signatures, inserted images, shapes, and text overlays in an undoable client-side state stack. When exporting, pdf-lib assembles the updated page sequence and embeds overlays into a downloadable PDF without transmitting your file to a server.',
+      'Your PDF is processed locally in your browser. The document is not uploaded to our editing server. PDF.js lazy-loads inside your browser tab to render crisp previews and extract selectable text blocks with coordinates, font sizes, and sampled colors. When exporting, pdf-lib writes eligible single-operator text edits directly into standard WinAnsi PDF content streams and cleanly handles styled, moved, rotated, or subset-font text replacements with background-matched rendering plus vector annotations.',
     features: [
-      'Add movable, resizable text overlays with Helvetica, Times Roman, and Courier fonts, bold/italic, colors, and alignment',
-      'Draw or upload reusable signatures and insert PNG, JPG, or WEBP images anywhere on any page',
-      'Annotate with highlights, underlines, freehand pen strokes, rectangles, circles, lines, arrows, and visual whiteout boxes',
-      'Full page management: rotate clockwise or counterclockwise, reorder, duplicate, delete pages, and toggle page numbers with Undo/Redo history',
+      'Edit or delete existing selectable PDF text lines in place, or add new movable, resizable text boxes (Helvetica, Times Roman, Courier, bold/italic, colors, alignment)',
+      'Draw, type, or upload reusable signatures and insert PNG, JPG, or WEBP images anywhere on any page',
+      'Annotate with highlights, underlines, strikethroughs, freehand pen, semi-transparent marker, rectangles, circles, lines, arrows, sticky note comments, and visual whiteout',
+      'Full page management: rotate, reorder, duplicate, delete pages, insert blank pages, toggle footer page numbers, Undo/Redo history, and Reset Edits',
     ],
     supportedFormats: {
-      input: ['PDF (.pdf)', 'PNG / JPG / WEBP images & signatures'],
+      input: ['PDF (.pdf, unencrypted digital or scanned files)', 'PNG / JPG / WEBP images & signatures'],
       output: ['PDF (.pdf)'],
-      note: 'All rendering and PDF assembly runs locally in your browser. Added text sits cleanly as an overlay; whiteout covers visually and is not cryptographic redaction.',
+      note: 'All rendering, existing-text detection, and final PDF export run locally in your browser. Whiteout places a visual white cover and is not permanent cryptographic redaction.',
     },
     steps: [
-      'Drop or select an unencrypted PDF document from your device.',
-      'Pick a tool from the toolbar: Add Text, Highlight, Draw, Shapes, Whiteout, Signature, or Insert Image.',
-      'Drag to position or resize overlays, rotate/reorder/duplicate/delete pages in the page sidebar, and use Undo/Redo anytime.',
-      'Click Export & Download PDF to save your updated document.',
+      'Select or drop an unencrypted PDF file into the browser workspace.',
+      'Choose Edit Text (or double-click existing text) to edit or delete original text lines, or select Add Text, Sign, Image, Highlight, Strike, Draw, Marker, Shapes, Note, or Whiteout.',
+      'Adjust font family, size, bold/italic, alignment, colors, stroke width, auto-fit, or page order/rotation/blank pages with Undo and Redo anytime.',
+      'Click Export & Download PDF to save your updated document locally and continue editing if needed.',
+    ],
+    guides: [
+      {
+        title: 'How to edit existing text vs adding new text',
+        body: 'Select Edit Text in the toolbar (or double-click any existing line on the page) to modify, restyle, move, resize, or delete existing selectable PDF text. Pick Add Text when you want to place a brand-new text box anywhere on the page, such as filling blank form fields or adding headings.',
+      },
+      {
+        title: 'How fonts and complex PDFs work',
+        body: 'For simple unencrypted PDFs using standard single-byte PDF fonts, untouched position/style word edits can update the underlying PDF content stream directly. When a PDF embeds custom or subset fonts (such as ABCDEF+FontName), rotated text, or when you move, resize, or restyle a block, the editor truthfully uses background-matched visual replacement with compatible Helvetica, Times Roman, or Courier standard PDF fonts and optional auto-fit sizing to avoid overlapping adjacent columns.',
+      },
+      {
+        title: 'How annotations and signatures work',
+        body: 'Mark up documents using highlights with adjustable opacity, underlines, strikethrough lines, freehand pen drawings, semi-transparent marker strokes, rectangles, circles, lines, arrows, and sticky note comments (exported both visually and as standard PDF comment annotations). Open Sign to draw with mouse/touch, type your name in script/serif/sans styles, or upload a transparent PNG signature image.',
+      },
+      {
+        title: 'How page management works',
+        body: 'Use the left page sidebar or top controls to rotate pages 90° left or right, drag or move pages up/down, duplicate pages, delete unwanted sheets, insert blank pages matching your document dimensions, and toggle footer page numbers. Undo, Redo, and Reset Edits keep every change reversible.',
+      },
+      {
+        title: 'Scanned PDFs vs text-based PDFs',
+        body: 'Digital PDFs created by word processors or billing systems contain selectable vector text layers that can be clicked and edited directly. Scanned or image-only PDFs store pages as flat photographs without selectable text—the editor automatically notifies you when a scanned page is detected and recommends OCR software for full text recognition, while still letting you cover areas with Whiteout and place new text or signatures on top.',
+      },
+      {
+        title: 'Whiteout vs true secure redaction',
+        body: 'Whiteout draws an opaque white rectangle visually over sensitive text or graphics so it appears blank when printed or viewed. Because Whiteout does not cryptographically scrub underlying text streams from complex PDF objects, you should always use a dedicated PDF redaction tool that permanently purges content objects when handling confidential or classified records.',
+      },
     ],
     useCases: [
       {
-        title: 'Signing contracts & forms',
-        detail: 'Draw a signature with mouse, trackpad, or touch and place date or name overlays onto agreements without printing.',
+        title: 'Updating invoices, resumes, and agreements',
+        detail: 'Fix typos, update dates or dollar totals in existing text lines, and export a clean edited PDF without rebuilding the source file.',
       },
       {
-        title: 'Cleaning & reorganizing packets',
-        detail: 'Delete blank scanned pages, rotate sideways sheets, reorder appendices, and add footer page numbers in one pass.',
+        title: 'Signing contracts & filling forms',
+        detail: 'Draw, type, or upload a crisp signature, add typed dates and checkmarks, and save immediately from any desktop or phone.',
       },
       {
-        title: 'Reviewing & marking up drafts',
-        detail: 'Use translucent highlights, underlines, arrows, and shapes to call out edits on proofs before exporting.',
+        title: 'Reviewing drafts with team feedback',
+        detail: 'Combine highlights, strikethroughs, arrows, and sticky note comments while inserting blank pages for notes or appendices.',
       },
     ],
     limitations: [
-      'Added text creates a new overlay layer above the page rather than editing or reflowing existing embedded PDF paragraphs.',
-      'Whiteout draws a solid white cover rectangle visually over text—it does not cryptographically scrub underlying text streams for classified redaction.',
-      'Encrypted or owner-locked PDFs that restrict editing cannot be opened until unlocked first; very long PDFs with high-resolution scans depend on available browser RAM.',
+      'Scanned or image-only PDF pages do not contain a selectable text layer; OCR is required to edit scanned text natively, though you can still annotate, sign, whiteout, and add new text overlays.',
+      'Embedded or subsetted custom fonts cannot always be safely rewritten directly at the glyph level; replacement text uses compatible Helvetica, Times Roman, or Courier fonts and indicates the active edit method clearly.',
+      'Whiteout places a visual white box rather than permanent cryptographic redaction—use a dedicated redaction tool for highly confidential files.',
+      'Encrypted or password-locked PDFs must be unlocked before loading locally, and very large multi-hundred-page scans depend on available browser memory.',
     ],
     troubleshooting: [
       {
-        problem: 'Cannot click into existing PDF sentences to backspace words',
-        solution: 'Browser PDF editors overlay new elements rather than mutating source text streams. Cover the old word with Whiteout and place a new Text overlay neatly over it.',
+        problem: 'Existing text on a page cannot be clicked or selected',
+        solution: 'Check whether the PDF page is a scanned image rather than digital text. If the workspace displays a scanned-PDF notice, use Whiteout over the old region and add new text with Add Text.',
       },
       {
-        problem: 'Signature looks pixelated when scaled up',
-        solution: 'Draw your signature larger across the signature pad or upload a crisp high-resolution transparent PNG signature instead.',
+        problem: 'Edited replacement text looks slightly different in typeface from surrounding words',
+        solution: 'Many PDFs embed subset fonts that do not expose full character sets for editing. Choose Helvetica, Times Roman, or Courier in the right panel and adjust font size or Auto-fit for a clean match.',
       },
       {
-        problem: 'Large multi-page document feels slow when rendering thumbnails',
-        solution: 'Split long binders first with Split PDF, edit the required chapter pages, then recombine using Merge PDF.',
+        problem: 'Need to combine multiple edited documents or shrink final file size',
+        solution: 'Use Merge PDF to combine files after editing, or run your exported document through Compress PDF to optimize images and PDF streams.',
       },
     ],
     faq: [
       {
-        q: 'Can Edit PDF modify existing embedded text inside a PDF?',
-        a: 'No. Like standard browser PDF editors, ImageFitHub lets you add new customizable text overlays on top of pages and visually cover old text using the Whiteout tool, without rewriting original internal PDF text streams.',
+        q: 'Can I edit existing text directly inside a PDF for free?',
+        a: 'Yes. Select Edit Text or double-click any selectable text line on the page to replace words, adjust font size or color, move, resize, or delete it directly in your browser without paying or signing up.',
       },
       {
-        q: 'Is Whiteout the same as secure or permanent redaction?',
-        a: 'No. Whiteout places an opaque white cover box over the visual area of the page so it appears covered in the exported document, but it is not cryptographic redaction and should not be relied upon to purge underlying vector text from highly classified files.',
+        q: 'What is the difference between Edit Text and Add Text?',
+        a: 'Edit Text lets you modify or remove existing selectable text blocks from the PDF, while Add Text places a brand-new customizable text box anywhere on the page.',
       },
       {
-        q: 'Are my PDF documents or signatures uploaded to any server?',
-        a: 'No. Page previews, signature drawing, annotations, and final PDF assembly run locally inside your browser memory.',
+        q: 'Why does the editor sometimes use a fallback font for existing text?',
+        a: 'When a PDF embeds custom or subsetted font glyphs instead of standard PDF fonts, those partial font tables cannot generate arbitrary new letters safely. The editor transparently substitutes Helvetica, Times Roman, or Courier with matched colors and auto-fit sizing.',
       },
       {
-        q: 'Can I sign a PDF on my phone or touchscreen laptop?',
-        a: 'Yes. The signature pad, freehand drawing tool, and element drag/resize handles work smoothly with touch, stylus, trackpad, and mouse input.',
+        q: 'Is Whiteout the same as permanent PDF redaction?',
+        a: 'No. Whiteout places an opaque white visual cover over an area of the page. For confidential documents requiring irreversible removal of underlying text streams, use a dedicated cryptographic PDF redaction tool.',
       },
+      {
+        q: 'Are my PDF files uploaded to a server?',
+        a: 'No. Your PDF is processed locally in your browser. The document is not uploaded to our editing server.',
+      },
+      {
+        q: 'Does Edit PDF work on scanned PDFs and mobile phones?',
+        a: 'Yes for signing, annotating, adding text, whiteout, and page management on both desktop and mobile touchscreens. However, scanned image-only PDFs lack a selectable text layer for direct text-block editing unless processed with OCR first.',
+      },
+    ],
+    relatedPdfSlugs: [
+      'merge-pdf',
+      'compress-pdf',
+      'rotate-pdf',
+      'page-numbers',
+      'watermark-pdf',
+      'jpg-to-pdf',
     ],
     relatedImageSlugs: ['resize', 'crop', 'compress'],
   },

@@ -22,11 +22,15 @@ export function ogImageUrl(filename: string): string {
   return `${SITE_URL}/og/${clean}`;
 }
 
-export function canonicalUrl(pathname: string): string {
+export function trailingSlashPath(pathname: string): string {
   if (!pathname || pathname === '/') {
-    return `${SITE_URL}/`;
+    return '/';
   }
-  const normalized = pathname.startsWith('/') ? pathname : `/${pathname}`;
-  const trimmed = normalized.length > 1 ? normalized.replace(/\/+$/, '') : normalized;
-  return `${SITE_URL}${trimmed}`;
+  const collapsed = pathname.replace(/\/+/g, '/').replace(/^\/+|\/+$/g, '');
+  return collapsed ? `/${collapsed}/` : '/';
+}
+
+export function canonicalUrl(pathname: string): string {
+  const pathWithSlash = trailingSlashPath(pathname);
+  return pathWithSlash === '/' ? `${SITE_URL}/` : `${SITE_URL}${pathWithSlash}`;
 }

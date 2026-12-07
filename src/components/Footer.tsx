@@ -27,22 +27,22 @@ export function Footer() {
           <h6 className="font-bold text-sm mb-4">Product</h6>
           <ul className="text-sm text-zinc-500 space-y-3">
             <li>
-              <Link to="/tools" className="hover:text-brand">
+              <Link to="/tools/" className="hover:text-brand">
                 All Image Tools
               </Link>
             </li>
             <li>
-              <Link to="/pdf" className="hover:text-brand">
+              <Link to="/pdf/" className="hover:text-brand">
                 All PDF Tools
               </Link>
             </li>
             <li>
-              <Link to="/blog" className="hover:text-brand">
+              <Link to="/blog/" className="hover:text-brand">
                 Blog
               </Link>
             </li>
             <li>
-              <Link to="/about" className="hover:text-brand">
+              <Link to="/about/" className="hover:text-brand">
                 About
               </Link>
             </li>
@@ -53,17 +53,17 @@ export function Footer() {
           <h6 className="font-bold text-sm mb-4">Legal</h6>
           <ul className="text-sm text-zinc-500 space-y-3">
             <li>
-              <Link to="/privacy" className="hover:text-brand">
+              <Link to="/privacy/" className="hover:text-brand">
                 Privacy Policy
               </Link>
             </li>
             <li>
-              <Link to="/terms" className="hover:text-brand">
+              <Link to="/terms/" className="hover:text-brand">
                 Terms of Service
               </Link>
             </li>
             <li>
-              <Link to="/contact" className="hover:text-brand">
+              <Link to="/contact/" className="hover:text-brand">
                 Contact
               </Link>
             </li>

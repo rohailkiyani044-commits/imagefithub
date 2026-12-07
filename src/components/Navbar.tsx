@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
-  { to: '/tools', label: 'Image tools' },
-  { to: '/pdf', label: 'PDF tools' },
-  { to: '/blog', label: 'Blog' },
-  { to: '/about', label: 'About' },
-  { to: '/contact', label: 'Contact' },
+  { to: '/tools/', label: 'Image tools' },
+  { to: '/pdf/', label: 'PDF tools' },
+  { to: '/blog/', label: 'Blog' },
+  { to: '/about/', label: 'About' },
+  { to: '/contact/', label: 'Contact' },
 ];
 
 export function Navbar() {
@@ -46,7 +46,7 @@ export function Navbar() {
         </div>
 
         <Link
-          to="/tools"
+          to="/tools/"
           className="btn-3d hidden md:inline-flex px-5 py-2 bg-brand text-white text-sm font-semibold rounded-full hover:bg-brand-dark"
         >
           Get started
@@ -77,7 +77,7 @@ export function Navbar() {
               </Link>
             ))}
             <Link
-              to="/tools"
+              to="/tools/"
               onClick={() => setOpen(false)}
               className="mt-3 py-3 text-center bg-brand text-white text-sm font-semibold rounded-full"
             >

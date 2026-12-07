@@ -25,32 +25,32 @@ export function getAllIndexableRoutes(): SitemapEntry[] {
     priority: string;
   }> = [
     { path: '/', changefreq: 'weekly', priority: '1.0' },
-    { path: '/tools', changefreq: 'weekly', priority: '0.9' },
-    { path: '/pdf', changefreq: 'weekly', priority: '0.9' },
-    { path: '/blog', changefreq: 'weekly', priority: '0.7' },
-    { path: '/about', changefreq: 'monthly', priority: '0.5' },
-    { path: '/contact', changefreq: 'monthly', priority: '0.5' },
-    { path: '/privacy', changefreq: 'monthly', priority: '0.3' },
-    { path: '/terms', changefreq: 'monthly', priority: '0.3' },
+    { path: '/tools/', changefreq: 'weekly', priority: '0.9' },
+    { path: '/pdf/', changefreq: 'weekly', priority: '0.9' },
+    { path: '/blog/', changefreq: 'weekly', priority: '0.7' },
+    { path: '/about/', changefreq: 'monthly', priority: '0.5' },
+    { path: '/contact/', changefreq: 'monthly', priority: '0.5' },
+    { path: '/privacy/', changefreq: 'monthly', priority: '0.3' },
+    { path: '/terms/', changefreq: 'monthly', priority: '0.3' },
   ];
 
   const imageRoutes: SitemapEntry[] = IMAGE_TOOLS.map((tool) => ({
-    path: `/tools/${tool.slug}`,
-    url: canonicalUrl(`/tools/${tool.slug}`),
+    path: `/tools/${tool.slug}/`,
+    url: canonicalUrl(`/tools/${tool.slug}/`),
     changefreq: 'weekly',
     priority: '0.8',
   }));
 
   const pdfRoutes: SitemapEntry[] = PDF_TOOLS.map((tool) => ({
-    path: `/pdf/${tool.slug}`,
-    url: canonicalUrl(`/pdf/${tool.slug}`),
+    path: `/pdf/${tool.slug}/`,
+    url: canonicalUrl(`/pdf/${tool.slug}/`),
     changefreq: 'weekly',
     priority: '0.8',
   }));
 
   const blogRoutes: SitemapEntry[] = BLOG_POSTS.map((post) => ({
-    path: `/blog/${post.slug}`,
-    url: canonicalUrl(`/blog/${post.slug}`),
+    path: `/blog/${post.slug}/`,
+    url: canonicalUrl(`/blog/${post.slug}/`),
     changefreq: 'monthly',
     priority: '0.6',
   }));
@@ -123,7 +123,7 @@ export function getSeoForPath(pathname: string): PageSeo {
       title: `All Free Online Image Tools (${IMAGE_TOOLS.length} Tools) | ImageFitHub`,
       description:
         `Browse ${IMAGE_TOOLS.length} free online image tools: resize, compress, convert JPG/PNG/WEBP, crop, remove background, upscale, watermark, blur, and more in your browser.`,
-      canonical: canonicalUrl('/tools'),
+      canonical: canonicalUrl('/tools/'),
       ogType: 'website',
       ogImage: ogImageUrl('tools-index.png'),
       ogImageWidth: OG_IMAGE_WIDTH,
@@ -134,7 +134,7 @@ export function getSeoForPath(pathname: string): PageSeo {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
           name: 'All Free Online Image Tools',
-          url: canonicalUrl('/tools'),
+          url: canonicalUrl('/tools/'),
           description: `${IMAGE_TOOLS.length} free browser-based image editing, conversion, and enhancement tools.`,
         },
       ],
@@ -148,14 +148,14 @@ export function getSeoForPath(pathname: string): PageSeo {
       return {
         title: 'Image Tool Not Found — ImageFitHub',
         description: 'The requested image tool could not be found. Browse all free image tools on ImageFitHub.',
-        canonical: canonicalUrl('/tools'),
+        canonical: canonicalUrl('/tools/'),
         ogImage: ogImageUrl('tools-index.png'),
         ogImageWidth: OG_IMAGE_WIDTH,
         ogImageHeight: OG_IMAGE_HEIGHT,
         robots: 'noindex, nofollow',
       };
     }
-    const url = canonicalUrl(`/tools/${tool.slug}`);
+    const url = canonicalUrl(`/tools/${tool.slug}/`);
     return {
       title: tool.seoTitle,
       description: tool.seoDescription,
@@ -196,8 +196,8 @@ export function getSeoForPath(pathname: string): PageSeo {
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-            { '@type': 'ListItem', position: 2, name: 'Image Tools', item: `${SITE_URL}/tools` },
+            { '@type': 'ListItem', position: 1, name: 'Home', item: canonicalUrl('/') },
+            { '@type': 'ListItem', position: 2, name: 'Image Tools', item: canonicalUrl('/tools/') },
             { '@type': 'ListItem', position: 3, name: tool.name, item: url },
           ],
         },
@@ -210,7 +210,7 @@ export function getSeoForPath(pathname: string): PageSeo {
       title: 'Free Online PDF Tools — Edit, Merge, Split, Convert | ImageFitHub',
       description:
         `Browse ${PDF_TOOLS.length} free browser-based PDF tools: edit PDF, merge, split, remove pages, rotate, compress, watermark, add page numbers, JPG to PDF, PDF to JPG, and PDF to text.`,
-      canonical: canonicalUrl('/pdf'),
+      canonical: canonicalUrl('/pdf/'),
       ogType: 'website',
       ogImage: ogImageUrl('pdf-index.png'),
       ogImageWidth: OG_IMAGE_WIDTH,
@@ -221,7 +221,7 @@ export function getSeoForPath(pathname: string): PageSeo {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
           name: 'Free Online PDF Tools',
-          url: canonicalUrl('/pdf'),
+          url: canonicalUrl('/pdf/'),
           description: `${PDF_TOOLS.length} free private PDF tools running directly in your browser.`,
         },
       ],
@@ -235,14 +235,14 @@ export function getSeoForPath(pathname: string): PageSeo {
       return {
         title: 'PDF Tool Not Found — ImageFitHub',
         description: 'The requested PDF tool could not be found. Browse all free PDF tools on ImageFitHub.',
-        canonical: canonicalUrl('/pdf'),
+        canonical: canonicalUrl('/pdf/'),
         ogImage: ogImageUrl('pdf-index.png'),
         ogImageWidth: OG_IMAGE_WIDTH,
         ogImageHeight: OG_IMAGE_HEIGHT,
         robots: 'noindex, nofollow',
       };
     }
-    const url = canonicalUrl(`/pdf/${tool.slug}`);
+    const url = canonicalUrl(`/pdf/${tool.slug}/`);
     return {
       title: tool.seoTitle,
       description: tool.seoDescription,
@@ -283,8 +283,8 @@ export function getSeoForPath(pathname: string): PageSeo {
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-            { '@type': 'ListItem', position: 2, name: 'PDF Tools', item: `${SITE_URL}/pdf` },
+            { '@type': 'ListItem', position: 1, name: 'Home', item: canonicalUrl('/') },
+            { '@type': 'ListItem', position: 2, name: 'PDF Tools', item: canonicalUrl('/pdf/') },
             { '@type': 'ListItem', position: 3, name: tool.name, item: url },
           ],
         },
@@ -297,7 +297,7 @@ export function getSeoForPath(pathname: string): PageSeo {
       title: 'Blog — Image Optimization & Editing Guides | ImageFitHub',
       description:
         'Guides and tutorials on image optimization, social media image dimensions, compression, photo editing, and Core Web Vitals performance.',
-      canonical: canonicalUrl('/blog'),
+      canonical: canonicalUrl('/blog/'),
       ogType: 'website',
       ogImage: ogImageUrl('blog-index.png'),
       ogImageWidth: OG_IMAGE_WIDTH,
@@ -313,14 +313,14 @@ export function getSeoForPath(pathname: string): PageSeo {
       return {
         title: 'Post Not Found — ImageFitHub',
         description: 'The requested article could not be found on ImageFitHub.',
-        canonical: canonicalUrl('/blog'),
+        canonical: canonicalUrl('/blog/'),
         ogImage: ogImageUrl('blog-index.png'),
         ogImageWidth: OG_IMAGE_WIDTH,
         ogImageHeight: OG_IMAGE_HEIGHT,
         robots: 'noindex, nofollow',
       };
     }
-    const url = canonicalUrl(`/blog/${post.slug}`);
+    const url = canonicalUrl(`/blog/${post.slug}/`);
     const ogImg = ogImageUrl(`blog-${post.slug}.png`);
     const schemas: Record<string, unknown>[] = [
       {
@@ -345,8 +345,8 @@ export function getSeoForPath(pathname: string): PageSeo {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-          { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: canonicalUrl('/') },
+          { '@type': 'ListItem', position: 2, name: 'Blog', item: canonicalUrl('/blog/') },
           { '@type': 'ListItem', position: 3, name: post.title, item: url },
         ],
       },
@@ -383,7 +383,7 @@ export function getSeoForPath(pathname: string): PageSeo {
       title: 'About ImageFitHub — Free Online Image & PDF Platform',
       description:
         'ImageFitHub is an independently maintained online platform offering free, browser-based image and PDF tools with local file privacy and no signup.',
-      canonical: canonicalUrl('/about'),
+      canonical: canonicalUrl('/about/'),
       ogType: 'website',
       ogImage: ogImageUrl('about.png'),
       ogImageWidth: OG_IMAGE_WIDTH,
@@ -397,7 +397,7 @@ export function getSeoForPath(pathname: string): PageSeo {
       title: 'Contact — ImageFitHub',
       description:
         'Reach ImageFitHub to send feature requests, bug reports, or feedback about our browser-based image and PDF tools.',
-      canonical: canonicalUrl('/contact'),
+      canonical: canonicalUrl('/contact/'),
       ogType: 'website',
       ogImage: ogImageUrl('contact.png'),
       ogImageWidth: OG_IMAGE_WIDTH,
@@ -411,7 +411,7 @@ export function getSeoForPath(pathname: string): PageSeo {
       title: 'Privacy Policy — ImageFitHub',
       description:
         'How ImageFitHub handles files, local browser processing, analytics, cookies, and potential future advertising.',
-      canonical: canonicalUrl('/privacy'),
+      canonical: canonicalUrl('/privacy/'),
       ogType: 'website',
       ogImage: ogImageUrl('privacy.png'),
       ogImageWidth: OG_IMAGE_WIDTH,
@@ -424,7 +424,7 @@ export function getSeoForPath(pathname: string): PageSeo {
     return {
       title: 'Terms of Service — ImageFitHub',
       description: 'Terms of service for ImageFitHub free online image and PDF tools.',
-      canonical: canonicalUrl('/terms'),
+      canonical: canonicalUrl('/terms/'),
       ogType: 'website',
       ogImage: ogImageUrl('terms.png'),
       ogImageWidth: OG_IMAGE_WIDTH,

@@ -7,6 +7,7 @@ import {
   ImagePlus,
   Italic,
   PenTool,
+  RotateCcw,
   Trash2,
 } from 'lucide-react';
 import type {
@@ -16,6 +17,10 @@ import type {
   PageNumbersConfig,
   PdfAnnotation,
   PdfFontFamily,
+} from '../../utils/pdfEditorTypes';
+import {
+  assessExistingTextFit,
+  resolveExistingTextEditMethod,
 } from '../../utils/pdfEditorTypes';
 
 interface PropertiesPanelProps {
@@ -29,6 +34,8 @@ interface PropertiesPanelProps {
   pageNumbers: PageNumbersConfig;
   currentPageNumber: number;
   totalPages: number;
+  detectedBlocksCount: number;
+  isLikelyScannedPage: boolean;
   onChangeDefaultColor: (color: string) => void;
   onChangeDefaultStrokeWidth: (w: number) => void;
   onChangeDefaultFontSize: (size: number) => void;
@@ -38,6 +45,7 @@ interface PropertiesPanelProps {
   onDuplicateSelected: () => void;
   onReplaceSelectedImage: (kind: 'signature' | 'image') => void;
   onChangePageNumbers: (cfg: PageNumbersConfig) => void;
+  variant?: 'sidebar' | 'drawer';
 }
 
 const COLOR_PRESETS = [
@@ -48,6 +56,15 @@ const COLOR_PRESETS = [
   '#facc15',
   '#9333ea',
 ];
+
+function labelForSelected(ann: PdfAnnotation): string {
+  if (ann.type === 'existing-text') return 'Existing PDF Text';
+  if (ann.type === 'text') return 'Added Text Box';
+  if (ann.type === 'note') return 'Sticky Note';
+  if (ann.type === 'strikethrough') return 'Strikethrough';
+  if (ann.type === 'draw' && ann.mode === 'marker') return 'Marker Stroke';
+  return ann.type;
+}
 
 export function PropertiesPanel({
   activeTool,
@@ -60,6 +77,8 @@ export function PropertiesPanel({
   pageNumbers,
   currentPageNumber,
   totalPages,
+  detectedBlocksCount,
+  isLikelyScannedPage,
   onChangeDefaultColor,
   onChangeDefaultStrokeWidth,
   onChangeDefaultFontSize,
@@ -69,28 +88,48 @@ export function PropertiesPanel({
   onDuplicateSelected,
   onReplaceSelectedImage,
   onChangePageNumbers,
+  variant = 'sidebar',
 }: PropertiesPanelProps) {
   const showColorControls =
     selectedAnnotation
       ? selectedAnnotation.type !== 'image' &&
         selectedAnnotation.type !== 'signature' &&
-        selectedAnnotation.type !== 'whiteout'
-      : activeTool !== 'select' && activeTool !== 'whiteout';
+        selectedAnnotation.type !== 'whiteout' &&
+        !(
+          selectedAnnotation.type === 'existing-text' &&
+          selectedAnnotation.styleMode === 'preserve'
+        )
+      : activeTool !== 'select' &&
+        activeTool !== 'edit-text' &&
+        activeTool !== 'whiteout';
 
   const activeColor =
     selectedAnnotation && 'color' in selectedAnnotation
       ? selectedAnnotation.color
       : defaultColor;
 
+  const existingMethod =
+    selectedAnnotation?.type === 'existing-text'
+      ? resolveExistingTextEditMethod(selectedAnnotation)
+      : null;
+  const existingFitInfo =
+    selectedAnnotation?.type === 'existing-text'
+      ? assessExistingTextFit(selectedAnnotation)
+      : null;
+
   return (
     <aside
       aria-label="Properties and options"
-      className="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 lg:w-72 shrink-0 space-y-5"
+      className={
+        variant === 'drawer'
+          ? 'w-full space-y-5'
+          : 'hidden lg:block bg-zinc-50 border border-zinc-200 rounded-2xl p-4 lg:w-72 shrink-0 space-y-5'
+      }
     >
       <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
         <div>
           <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-700">
-            {selectedAnnotation ? `Selected: ${selectedAnnotation.type}` : 'Tool Options'}
+            {selectedAnnotation ? labelForSelected(selectedAnnotation) : 'Tool Options'}
           </h2>
           <p className="text-xs text-zinc-500 mt-0.5 tabular-nums">
             Page {currentPageNumber} of {totalPages}
@@ -98,34 +137,389 @@ export function PropertiesPanel({
         </div>
         {selectedAnnotation && (
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onDuplicateSelected}
-              title="Duplicate selected item"
-              aria-label="Duplicate selected item"
-              className="p-1.5 rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:text-zinc-900 hover:border-zinc-300"
-            >
-              <CopyPlus className="size-3.5" />
-            </button>
+            {selectedAnnotation.type !== 'existing-text' && (
+              <button
+                type="button"
+                onClick={onDuplicateSelected}
+                title="Duplicate selected item"
+                aria-label="Duplicate selected item"
+                className="p-2 rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:text-zinc-900 hover:border-zinc-300"
+              >
+                <CopyPlus className="size-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onDeleteSelected}
-              title="Delete selected item"
-              aria-label="Delete selected item"
-              className="p-1.5 rounded-lg border border-zinc-200 bg-white text-red-600 hover:bg-red-50 hover:border-red-200"
+              title={
+                selectedAnnotation.type === 'existing-text'
+                  ? 'Revert to original PDF text'
+                  : 'Delete selected item'
+              }
+              aria-label={
+                selectedAnnotation.type === 'existing-text'
+                  ? 'Revert to original PDF text'
+                  : 'Delete selected item'
+              }
+              className="p-2 rounded-lg border border-zinc-200 bg-white text-red-600 hover:bg-red-50 hover:border-red-200"
             >
-              <Trash2 className="size-3.5" />
+              {selectedAnnotation.type === 'existing-text' ? (
+                <RotateCcw className="size-3.5" />
+              ) : (
+                <Trash2 className="size-3.5" />
+              )}
             </button>
           </div>
         )}
       </div>
 
-      {/* Text properties */}
+      {/* Existing PDF Text Replacement Properties */}
+      {selectedAnnotation?.type === 'existing-text' && (
+        <div className="space-y-3.5">
+          {/* Edit Mode: Preserve Original Style vs Customize Style */}
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-zinc-600">
+              Editing Mode
+            </span>
+            <div className="grid grid-cols-2 gap-1 p-1 bg-zinc-200/70 rounded-lg">
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateAnnotation(
+                    {
+                      ...selectedAnnotation,
+                      styleMode: 'preserve',
+                      fontFamily:
+                        selectedAnnotation.origFontFamily ??
+                        selectedAnnotation.fontFamily,
+                      fontSize:
+                        selectedAnnotation.origFontSize ??
+                        selectedAnnotation.fontSize,
+                      bold:
+                        selectedAnnotation.origBold ?? selectedAnnotation.bold,
+                      italic:
+                        selectedAnnotation.origItalic ??
+                        selectedAnnotation.italic,
+                      color:
+                        selectedAnnotation.origColor ?? selectedAnnotation.color,
+                      align:
+                        selectedAnnotation.origAlign ?? selectedAnnotation.align,
+                    },
+                    true
+                  )
+                }
+                className={`px-2 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${
+                  selectedAnnotation.styleMode === 'preserve'
+                    ? 'bg-white text-zinc-900 shadow-sm'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                Preserve Original
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateAnnotation(
+                    { ...selectedAnnotation, styleMode: 'customize' },
+                    true
+                  )
+                }
+                className={`px-2 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${
+                  selectedAnnotation.styleMode === 'customize'
+                    ? 'bg-white text-zinc-900 shadow-sm'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                Customize Style
+              </button>
+            </div>
+          </div>
+
+          {/* Detected Font & Method Disclosure */}
+          <div
+            className={`rounded-xl border px-3 py-2.5 text-[11px] leading-relaxed space-y-1 ${
+              existingMethod === 'stream'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                : 'bg-sky-50 border-sky-200 text-sky-950'
+            }`}
+          >
+            <span className="font-semibold block">
+              {existingMethod === 'stream'
+                ? 'Method: Native PDF content-stream edit'
+                : 'Method: Visual background replacement'}
+            </span>
+            <p className="text-[10.5px] opacity-90 break-words">
+              Source font: <strong>{selectedAnnotation.rawFontName}</strong> ·{' '}
+              {selectedAnnotation.origFontSize ?? selectedAnnotation.fontSize}pt
+              {selectedAnnotation.fontSubtype
+                ? ` · ${selectedAnnotation.fontSubtype}`
+                : ''}
+            </p>
+            {existingMethod === 'stream' ? (
+              <span>
+                Rewrites the PDF text operator directly while preserving original PDF font metrics and positioning.
+              </span>
+            ) : (
+              <span>
+                Covers original area and renders with closest PDF standard font:{' '}
+                <strong>{selectedAnnotation.fontFamily}</strong>
+                {selectedAnnotation.isEmbeddedOrSubsetFont
+                  ? ' (embedded/subset glyph stream cannot be reused safely)'
+                  : ''}
+                .
+              </span>
+            )}
+          </div>
+
+          {existingMethod === 'visual' && selectedAnnotation.bgComplex && (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-950 leading-relaxed">
+              <strong>Complex background detected:</strong> Area contains an image, gradient, or pattern. Visual replacement uses a solid sampled fill.
+            </div>
+          )}
+
+          {existingFitInfo?.missingSubsetGlyphs && (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-950 leading-relaxed">
+              <strong>Subset glyph notice:</strong> Typed characters are outside the embedded subset font; using closest fallback font ({selectedAnnotation.fontFamily}).
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateAnnotation(
+                  {
+                    ...selectedAnnotation,
+                    deleted: !selectedAnnotation.deleted,
+                  },
+                  true
+                )
+              }
+              className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold border transition-colors ${
+                selectedAnnotation.deleted
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  : 'border-red-200 bg-white text-red-600 hover:bg-red-50'
+              }`}
+            >
+              {selectedAnnotation.deleted
+                ? 'Restore Deleted Text'
+                : 'Delete Existing Text'}
+            </button>
+            <button
+              type="button"
+              onClick={onDeleteSelected}
+              title="Discard edit and keep original PDF text untouched"
+              className="py-2 px-3 rounded-xl text-xs font-semibold border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 whitespace-nowrap"
+            >
+              Revert
+            </button>
+          </div>
+
+          {!selectedAnnotation.deleted && (
+            <>
+              <label className="block">
+                <span className="block text-xs font-semibold text-zinc-700 mb-1">
+                  Edited text
+                </span>
+                <textarea
+                  rows={3}
+                  value={selectedAnnotation.newText}
+                  onChange={(e) =>
+                    onUpdateAnnotation(
+                      { ...selectedAnnotation, newText: e.target.value },
+                      true
+                    )
+                  }
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand resize-y"
+                  placeholder="Edit or replace text…"
+                />
+              </label>
+
+              {/* Width Fit & Overflow Protection */}
+              {existingFitInfo && (
+                <div className="rounded-xl border border-zinc-200 bg-white p-2.5 space-y-2 text-[11px]">
+                  <div className="flex items-center justify-between text-zinc-600 tabular-nums">
+                    <span>Line width: ~{Math.round(existingFitInfo.measuredWidthPts)}pt</span>
+                    <span>Available: {Math.round(existingFitInfo.availableWidthPts)}pt</span>
+                  </div>
+
+                  {existingFitInfo.overflowsAvailableLine &&
+                    selectedAnnotation.fitMode !== 'fit-box' && (
+                      <p className="text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5 leading-snug">
+                        Replacement is wider than available line space. Text stays single-line (no next-line clipping). Fit to width, resize box, or shorten text.
+                      </p>
+                    )}
+
+                  {selectedAnnotation.fitMode === 'fit-box' &&
+                    existingFitInfo.cannotFitReadable && (
+                      <p className="text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5 leading-snug">
+                        Too long to shrink below readable minimum (7.5pt). Widen the box with resize handles or shorten text.
+                      </p>
+                    )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateAnnotation(
+                          {
+                            ...selectedAnnotation,
+                            fitMode:
+                              selectedAnnotation.fitMode === 'fit-box'
+                                ? 'preserve-size'
+                                : 'fit-box',
+                          },
+                          true
+                        )
+                      }
+                      className={`w-full py-1.5 px-2.5 rounded-lg text-xs font-semibold border transition-colors ${
+                        selectedAnnotation.fitMode === 'fit-box'
+                          ? 'border-brand bg-rose-50 text-brand'
+                          : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-brand hover:text-brand'
+                      }`}
+                    >
+                      {selectedAnnotation.fitMode === 'fit-box'
+                        ? `Fitted to box (${existingFitInfo.recommendedFitFontSize}pt) — Restore Size`
+                        : 'Fit to Available Width'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {selectedAnnotation.styleMode === 'customize' && (
+                <>
+                  <label className="block">
+                    <span className="block text-xs font-semibold text-zinc-700 mb-1">
+                      Replacement font family
+                    </span>
+                    <select
+                      value={selectedAnnotation.fontFamily}
+                      onChange={(e) =>
+                        onUpdateAnnotation(
+                          {
+                            ...selectedAnnotation,
+                            fontFamily: e.target.value as PdfFontFamily,
+                          },
+                          true
+                        )
+                      }
+                      className="w-full h-10 rounded-xl border border-zinc-200 bg-white px-3 text-sm focus:outline-none focus:border-brand"
+                    >
+                      <option value="helvetica">Helvetica (Sans-serif)</option>
+                      <option value="times">Times Roman (Serif)</option>
+                      <option value="courier">Courier (Monospace)</option>
+                    </select>
+                  </label>
+
+                  <label className="block">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-zinc-700">
+                        Font size
+                      </span>
+                      <span className="text-xs font-mono text-zinc-600 tabular-nums">
+                        {selectedAnnotation.fontSize}pt
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={7.5}
+                      max={72}
+                      step={0.5}
+                      value={selectedAnnotation.fontSize}
+                      onChange={(e) =>
+                        onUpdateAnnotation(
+                          {
+                            ...selectedAnnotation,
+                            fontSize: Number(e.target.value) || 12,
+                          },
+                          true
+                        )
+                      }
+                      className="w-full accent-brand"
+                    />
+                  </label>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateAnnotation(
+                            { ...selectedAnnotation, bold: !selectedAnnotation.bold },
+                            true
+                          )
+                        }
+                        aria-label="Toggle bold"
+                        title="Bold"
+                        className={`size-9 rounded-lg border grid place-items-center ${
+                          selectedAnnotation.bold
+                            ? 'border-brand bg-brand text-white'
+                            : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'
+                        }`}
+                      >
+                        <Bold className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateAnnotation(
+                            { ...selectedAnnotation, italic: !selectedAnnotation.italic },
+                            true
+                          )
+                        }
+                        aria-label="Toggle italic"
+                        title="Italic"
+                        className={`size-9 rounded-lg border grid place-items-center ${
+                          selectedAnnotation.italic
+                            ? 'border-brand bg-brand text-white'
+                            : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'
+                        }`}
+                      >
+                        <Italic className="size-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      {(['left', 'center', 'right'] as const).map((align) => {
+                        const Icon =
+                          align === 'left'
+                            ? AlignLeft
+                            : align === 'center'
+                              ? AlignCenter
+                              : AlignRight;
+                        return (
+                          <button
+                            key={align}
+                            type="button"
+                            onClick={() =>
+                              onUpdateAnnotation({ ...selectedAnnotation, align }, true)
+                            }
+                            aria-label={`Align ${align}`}
+                            title={`Align ${align}`}
+                            className={`size-9 rounded-lg border grid place-items-center ${
+                              selectedAnnotation.align === align
+                                ? 'border-brand bg-brand text-white'
+                                : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'
+                            }`}
+                          >
+                            <Icon className="size-4" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Added Text Overlay properties */}
       {selectedAnnotation?.type === 'text' && (
         <div className="space-y-3.5">
-          <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
-            Text overlay only: adds new editable text above the page without modifying
-            original embedded PDF text.
+          <div className="rounded-xl bg-zinc-100 border border-zinc-200 px-3 py-2 text-[11px] text-zinc-700 leading-relaxed">
+            <strong>Method:</strong> New text overlay placed above the PDF page.
           </div>
 
           <label className="block">
@@ -260,12 +654,56 @@ export function PropertiesPanel({
         </div>
       )}
 
-      {/* Default Text Size when text mode active without selection */}
+      {/* Sticky Note Comment properties */}
+      {selectedAnnotation?.type === 'note' && (
+        <div className="space-y-3">
+          <label className="block">
+            <span className="block text-xs font-semibold text-zinc-700 mb-1">
+              Sticky note comment
+            </span>
+            <textarea
+              rows={4}
+              value={selectedAnnotation.comment}
+              onChange={(e) =>
+                onUpdateAnnotation(
+                  { ...selectedAnnotation, comment: e.target.value },
+                  true
+                )
+              }
+              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand resize-y"
+              placeholder="Write your review comment…"
+            />
+          </label>
+          <p className="text-[11px] text-zinc-500 leading-relaxed">
+            Embedded both as a visible sticky-note marker and a standard PDF comment
+            annotation readable in desktop PDF viewers.
+          </p>
+        </div>
+      )}
+
+      {/* Edit Existing Text mode guidance */}
+      {!selectedAnnotation && activeTool === 'edit-text' && (
+        <div className="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2.5 text-xs text-sky-950 leading-relaxed space-y-1.5">
+          <strong className="font-semibold block">Edit Existing Text</strong>
+          {isLikelyScannedPage ? (
+            <p>
+              No selectable text layer was found on this page (likely a scanned PDF).
+              Use <strong>Whiteout</strong> + <strong>Add Text</strong> instead.
+            </p>
+          ) : (
+            <p>
+              Click any highlighted text block on the page ({detectedBlocksCount}{' '}
+              detected) to edit, replace, restyle, move, resize, or delete it.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Default Text Size when Add Text mode active without selection */}
       {!selectedAnnotation && activeTool === 'text' && (
         <div className="space-y-3">
-          <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
-            Click anywhere on the page to place a new text overlay box. Original PDF
-            text streams remain unchanged.
+          <div className="rounded-xl bg-zinc-100 border border-zinc-200 px-3 py-2 text-[11px] text-zinc-700 leading-relaxed">
+            Click anywhere on the page to place a new customizable text box.
           </div>
           <label className="block">
             <div className="flex items-center justify-between mb-1">
@@ -288,13 +726,19 @@ export function PropertiesPanel({
         </div>
       )}
 
-      {/* Whiteout warning notice */}
+      {/* Whiteout honest non-redaction disclosure */}
       {(selectedAnnotation?.type === 'whiteout' ||
         (!selectedAnnotation && activeTool === 'whiteout')) && (
-        <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] text-amber-900 leading-relaxed">
-          <strong className="font-semibold block mb-0.5">Visual cover only</strong>
-          Whiteout draws an opaque white rectangle over page areas. It is not
-          cryptographic or permanent redaction.
+        <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] text-amber-950 leading-relaxed space-y-1">
+          <strong className="font-semibold block">Visual cover only (Not redaction)</strong>
+          <p>
+            Whiteout draws a solid white cover box visually over the area. It does
+            not permanently or cryptographically scrub underlying text objects.
+          </p>
+          <p>
+            For confidential documents, use a dedicated PDF redaction tool that
+            permanently purges underlying text.
+          </p>
         </div>
       )}
 
@@ -353,20 +797,23 @@ export function PropertiesPanel({
         </div>
       )}
 
-      {/* Stroke thickness for draw / shape / line / arrow / underline */}
+      {/* Stroke thickness for draw / marker / shape / line / arrow / underline / strikethrough */}
       {(selectedAnnotation?.type === 'draw' ||
         selectedAnnotation?.type === 'rect' ||
         selectedAnnotation?.type === 'ellipse' ||
         selectedAnnotation?.type === 'line' ||
         selectedAnnotation?.type === 'arrow' ||
         selectedAnnotation?.type === 'underline' ||
+        selectedAnnotation?.type === 'strikethrough' ||
         (!selectedAnnotation &&
           (activeTool === 'draw' ||
+            activeTool === 'marker' ||
             activeTool === 'rect' ||
             activeTool === 'ellipse' ||
             activeTool === 'line' ||
             activeTool === 'arrow' ||
-            activeTool === 'underline'))) && (
+            activeTool === 'underline' ||
+            activeTool === 'strikethrough'))) && (
         <label className="block">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-semibold text-zinc-700">
@@ -375,14 +822,16 @@ export function PropertiesPanel({
             <span className="text-xs font-mono text-zinc-600 tabular-nums">
               {selectedAnnotation && 'strokeWidth' in selectedAnnotation
                 ? selectedAnnotation.strokeWidth
-                : defaultStrokeWidth}
+                : activeTool === 'marker'
+                  ? Math.max(8, defaultStrokeWidth * 3)
+                  : defaultStrokeWidth}
               pt
             </span>
           </div>
           <input
             type="range"
             min={1}
-            max={12}
+            max={18}
             step={0.5}
             value={
               selectedAnnotation && 'strokeWidth' in selectedAnnotation
@@ -478,9 +927,9 @@ export function PropertiesPanel({
       {/* Empty selection guidance */}
       {!selectedAnnotation && activeTool === 'select' && (
         <p className="text-xs text-zinc-500 leading-relaxed">
-          Click any annotation, text overlay, signature, or image on the page to
-          reposition, resize, or customize its properties. Pick a tool from the top
-          toolbar to add new elements.
+          {detectedBlocksCount > 0
+            ? `Double-click existing PDF text (${detectedBlocksCount} blocks on this page) to edit words inline, or click any annotation, signature, or image to move and resize.`
+            : 'Click any annotation, text box, signature, or image on the page to reposition, resize, or customize its properties.'}
         </p>
       )}
 

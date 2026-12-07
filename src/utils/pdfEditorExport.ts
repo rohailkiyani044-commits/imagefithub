@@ -1,14 +1,20 @@
-import type { PDFFont, PDFImage } from 'pdf-lib';
+import type { PDFFont, PDFImage, PDFPage } from 'pdf-lib';
+import { applyContentStreamTextEdits } from './pdfContentStreamEdit';
 import type {
   EditorAsset,
   EditorPageState,
+  ExistingTextEditAnnotation,
   PageNumberPosition,
   PageNumbersConfig,
   PageRotation,
   PdfFontFamily,
   TextAlign,
 } from './pdfEditorTypes';
-import { normalizeRotation } from './pdfEditorTypes';
+import {
+  READABLE_MIN_FONT_SIZE,
+  normalizeRotation,
+  resolveExistingTextEditMethod,
+} from './pdfEditorTypes';
 
 export interface ExportEditedPdfOptions {
   sourceBytes: Uint8Array;
@@ -196,8 +202,16 @@ export async function exportEditedPdf({
   }
 
   onProgress?.('Loading PDF document…');
-  const { PDFDocument, StandardFonts, degrees, rgb, LineCapStyle } =
-    await import('pdf-lib');
+  const {
+    PDFDocument,
+    PDFArray,
+    PDFName,
+    PDFString,
+    StandardFonts,
+    degrees,
+    rgb,
+    LineCapStyle,
+  } = await import('pdf-lib');
 
   let srcDoc: Awaited<ReturnType<typeof PDFDocument.load>>;
   try {
@@ -285,19 +299,170 @@ export async function exportEditedPdf({
   for (let i = 0; i < pages.length; i++) {
     onProgress?.(`Applying edits to page ${i + 1} of ${pages.length}…`);
     const pageState = pages[i];
-    const [page] = await outDoc.copyPages(srcDoc, [
-      pageState.sourcePageIndex,
-    ]);
-    outDoc.addPage(page);
 
-    const origRot = normalizeRotation(page.getRotation().angle);
-    const finalRot = normalizeRotation(origRot + pageState.rotationDelta);
-    page.setRotation(degrees(finalRot));
+    let page: PDFPage;
+    if (pageState.sourcePageIndex < 0) {
+      page = outDoc.addPage([
+        pageState.blankWidthPts || 612,
+        pageState.blankHeightPts || 792,
+      ]);
+      const finalRot = normalizeRotation(pageState.rotationDelta);
+      if (finalRot !== 0) {
+        page.setRotation(degrees(finalRot));
+      }
+    } else {
+      const [copied] = await outDoc.copyPages(srcDoc, [pageState.sourcePageIndex]);
+      outDoc.addPage(copied);
+      page = copied;
+      const origRot = normalizeRotation(page.getRotation().angle);
+      const finalRot = normalizeRotation(origRot + pageState.rotationDelta);
+      page.setRotation(degrees(finalRot));
+    }
 
+    const finalRot = normalizeRotation(page.getRotation().angle);
     const cropBox = page.getCropBox();
     const { visW, visH } = getVisualDimensions(cropBox, finalRot);
 
+    // 1. Attempt real content-stream replacement/deletion on eligible existing-text edits first
+    const existingEdits = pageState.annotations.filter(
+      (a): a is ExistingTextEditAnnotation => a.type === 'existing-text'
+    );
+    const streamCandidates = existingEdits.filter(
+      (ed) => resolveExistingTextEditMethod(ed) === 'stream'
+    );
+    const appliedStreamIds =
+      pageState.sourcePageIndex >= 0 && streamCandidates.length > 0
+        ? await applyContentStreamTextEdits(outDoc, page, streamCandidates)
+        : new Set<string>();
+
+    // 2. Render visual existing-text replacements (for non-stream / styled / moved / subset-font edits)
+    for (const edit of existingEdits) {
+      if (appliedStreamIds.has(edit.id)) continue;
+
+      const bg = hexToRgbComponents(edit.bgColor || '#ffffff');
+      const padXNorm = 1.5 / Math.max(1, visW);
+      const padYNorm = 0.6 / Math.max(1, visH);
+      const coverX = Math.max(0, edit.origX - padXNorm);
+      const coverY = Math.max(0, edit.origY - padYNorm);
+      const coverW = Math.min(1 - coverX, edit.origW + padXNorm * 2);
+      const coverH = Math.min(1 - coverY, edit.origH + padYNorm * 2);
+
+      const coverAnchor = visualToPdfPoint(coverX, coverY + coverH, cropBox, finalRot);
+      page.drawRectangle({
+        x: coverAnchor.x,
+        y: coverAnchor.y,
+        width: Math.max(2, coverW * visW),
+        height: Math.max(2, coverH * visH),
+        color: rgb(bg.r, bg.g, bg.b),
+        opacity: 1,
+        rotate: degrees(finalRot),
+      });
+
+      if (edit.deleted || !edit.newText.trim()) continue;
+
+      const font = await getFont(edit.fontFamily, edit.bold, edit.italic);
+      const safeText = sanitizePdfText(edit.newText, font);
+      if (!safeText.trim()) continue;
+
+      const { r, g, b } = hexToRgbComponents(edit.color);
+      const isRotatedText = Math.abs(edit.rotationDeg) > 12;
+      const isSingleLine = !safeText.includes('\n') && !edit.userResizedBox;
+      const boxW = Math.max(16, edit.w * visW);
+      const boxH = Math.max(12, edit.h * visH);
+      const availLinePts = Math.max(
+        boxW,
+        (edit.origAvailableMaxW || edit.w) * visW
+      );
+
+      let fontSize = Math.max(6, Math.min(96, edit.fontSize));
+      let lines: string[];
+
+      if (isSingleLine && !isRotatedText) {
+        const single = safeText.replace(/\r?\n/g, ' ');
+        if (edit.fitMode === 'fit-box') {
+          while (
+            fontSize > READABLE_MIN_FONT_SIZE &&
+            font.widthOfTextAtSize(single, fontSize) > availLinePts
+          ) {
+            fontSize = Math.max(READABLE_MIN_FONT_SIZE, fontSize - 0.5);
+          }
+        }
+        lines = [single];
+      } else {
+        lines = wrapLinesToWidth(safeText, font, fontSize, boxW - 2);
+        if (edit.fitMode === 'fit-box') {
+          while (fontSize > READABLE_MIN_FONT_SIZE) {
+            const lineH = fontSize * (edit.lineHeightRatio || 1.2);
+            const totalH = lines.length * lineH;
+            const maxLineW = Math.max(
+              ...lines.map((ln) => font.widthOfTextAtSize(ln, fontSize))
+            );
+            if (totalH <= boxH * 1.15 && maxLineW <= boxW) {
+              break;
+            }
+            fontSize = Math.max(READABLE_MIN_FONT_SIZE, fontSize - 0.5);
+            lines = wrapLinesToWidth(safeText, font, fontSize, boxW - 2);
+          }
+        }
+      }
+
+      const lineHeight = fontSize * (edit.lineHeightRatio || 1.2);
+      const unmovedVertically = Math.abs(edit.y - edit.origY) < 0.002;
+      const firstBaselineY =
+        unmovedVertically &&
+        typeof edit.origBaselineY === 'number' &&
+        edit.origBaselineY > 0
+          ? edit.origBaselineY
+          : edit.y + ((edit.ascentRatio || 0.88) * fontSize) / Math.max(1, visH);
+
+      if (isRotatedText) {
+        const pt = visualToPdfPoint(
+          edit.x + edit.w * (edit.baselineOffsetRatio || 0.72),
+          edit.y + edit.h * 0.9,
+          cropBox,
+          finalRot
+        );
+        page.drawText(lines.join(' '), {
+          x: pt.x,
+          y: pt.y,
+          size: fontSize,
+          font,
+          color: rgb(r, g, b),
+          rotate: degrees(finalRot - edit.rotationDeg),
+        });
+      } else {
+        const alignWidthPts = isSingleLine
+          ? Math.max(boxW, Math.min(availLinePts, font.widthOfTextAtSize(lines[0] || '', fontSize)))
+          : boxW;
+        lines.forEach((line, lineIdx) => {
+          if (!line) return;
+          const lineW = font.widthOfTextAtSize(line, fontSize);
+          let vxOffset = 0;
+          const align: TextAlign = edit.align ?? 'left';
+          if (align === 'center') {
+            vxOffset = Math.max(0, (alignWidthPts - lineW) / 2);
+          } else if (align === 'right') {
+            vxOffset = Math.max(0, alignWidthPts - lineW);
+          }
+          const vx = edit.x + vxOffset / visW;
+          const vy = firstBaselineY + (lineIdx * lineHeight) / visH;
+          const pt = visualToPdfPoint(vx, vy, cropBox, finalRot);
+          page.drawText(line, {
+            x: pt.x,
+            y: pt.y,
+            size: fontSize,
+            font,
+            color: rgb(r, g, b),
+            rotate: degrees(finalRot),
+          });
+        });
+      }
+    }
+
+    // 3. Draw all standard annotations, shapes, signatures, images & sticky notes
     for (const ann of pageState.annotations) {
+      if (ann.type === 'existing-text') continue;
+
       if (ann.type === 'highlight' || ann.type === 'rect' || ann.type === 'whiteout') {
         const { r, g, b } = hexToRgbComponents(ann.color);
         const anchor = visualToPdfPoint(ann.x, ann.y + ann.h, cropBox, finalRot);
@@ -356,7 +521,7 @@ export async function exportEditedPdf({
           borderWidth: Math.max(0.5, ann.strokeWidth),
           borderOpacity: ann.opacity ?? 1,
         });
-      } else if (ann.type === 'underline') {
+      } else if (ann.type === 'underline' || ann.type === 'strikethrough') {
         const { r, g, b } = hexToRgbComponents(ann.color);
         const p1 = visualToPdfPoint(ann.x, ann.y, cropBox, finalRot);
         const p2 = visualToPdfPoint(ann.x + ann.w, ann.y, cropBox, finalRot);
@@ -435,6 +600,7 @@ export async function exportEditedPdf({
             rotate: degrees(finalRot),
             borderColor: rgb(r, g, b),
             borderWidth: thickness,
+            borderOpacity: ann.opacity ?? (ann.mode === 'marker' ? 0.42 : 1),
             borderLineCap: LineCapStyle.Round,
           });
         }
@@ -474,6 +640,47 @@ export async function exportEditedPdf({
             rotate: degrees(finalRot),
           });
         });
+      } else if (ann.type === 'note') {
+        const { r, g, b } = hexToRgbComponents(ann.color || '#f59e0b');
+        const pTL = visualToPdfPoint(ann.x, ann.y, cropBox, finalRot);
+        const pBR = visualToPdfPoint(ann.x + ann.w, ann.y + ann.h, cropBox, finalRot);
+        const minX = Math.min(pTL.x, pBR.x);
+        const minY = Math.min(pTL.y, pBR.y);
+        const maxX = Math.max(pTL.x, pBR.x);
+        const maxY = Math.max(pTL.y, pBR.y);
+
+        // Draw crisp sticky-note marker on page
+        const badgeAnchor = visualToPdfPoint(ann.x, ann.y + ann.h, cropBox, finalRot);
+        page.drawRectangle({
+          x: badgeAnchor.x,
+          y: badgeAnchor.y,
+          width: Math.max(14, ann.w * visW),
+          height: Math.max(14, ann.h * visH),
+          color: rgb(r, g, b),
+          borderColor: rgb(0.45, 0.25, 0.05),
+          borderWidth: 0.75,
+          opacity: 0.92,
+          rotate: degrees(finalRot),
+        });
+
+        // Embed standard PDF /Text annotation so viewers display comment popup
+        const annotDict = outDoc.context.obj({
+          Type: PDFName.of('Annot'),
+          Subtype: PDFName.of('Text'),
+          Rect: [minX, minY, maxX, maxY],
+          Contents: PDFString.of(normalizeCommonUnicode(ann.comment || 'Note')),
+          T: PDFString.of(ann.author || 'ImageFitHub'),
+          C: [r, g, b],
+          Name: PDFName.of('Comment'),
+          Open: false,
+        });
+        const annotRef = outDoc.context.register(annotDict);
+        const existingAnnots = page.node.lookup(PDFName.of('Annots'));
+        if (existingAnnots instanceof PDFArray) {
+          existingAnnots.push(annotRef);
+        } else {
+          page.node.set(PDFName.of('Annots'), outDoc.context.obj([annotRef]));
+        }
       } else if (ann.type === 'image' || ann.type === 'signature') {
         const embedded = await getEmbeddedImage(ann.assetId);
         if (!embedded) continue;

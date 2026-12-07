@@ -23,7 +23,7 @@ export function BlogPostPage() {
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath(`/blog/${post.slug}`)} />
+      <SeoHead seo={getSeoForPath(`/blog/${post.slug}/`)} />
       <Navbar />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
@@ -36,7 +36,7 @@ export function BlogPostPage() {
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link to="/blog" className="hover:text-brand">
+              <Link to="/blog/" className="hover:text-brand">
                 Blog
               </Link>
             </li>
@@ -244,7 +244,7 @@ export function BlogPostPage() {
             {more.map((item) => (
               <Link
                 key={item.slug}
-                to={`/blog/${item.slug}`}
+                to={`/blog/${item.slug}/`}
                 className="block p-6 bg-zinc-50 border border-zinc-100 rounded-2xl hover:border-brand/30 transition-colors"
               >
                 <h3 className="font-bold mb-1">{item.title}</h3>

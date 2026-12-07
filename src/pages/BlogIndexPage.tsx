@@ -8,7 +8,7 @@ import { getSeoForPath } from '../data/routes';
 export function BlogIndexPage() {
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath('/blog')} />
+      <SeoHead seo={getSeoForPath('/blog/')} />
       <Navbar />
 
       <main className="max-w-5xl mx-auto px-6 py-20">
@@ -25,7 +25,7 @@ export function BlogIndexPage() {
           {BLOG_POSTS.map((post) => (
             <Link
               key={post.slug}
-              to={`/blog/${post.slug}`}
+              to={`/blog/${post.slug}/`}
               className="block p-8 bg-zinc-50 border border-zinc-100 rounded-3xl hover:border-brand/30 transition-colors group"
             >
               <div className="flex items-center gap-3 mb-4">

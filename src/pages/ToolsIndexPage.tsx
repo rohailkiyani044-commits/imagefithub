@@ -11,7 +11,7 @@ export function ToolsIndexPage() {
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath('/tools')} />
+      <SeoHead seo={getSeoForPath('/tools/')} />
       <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
@@ -36,7 +36,7 @@ export function ToolsIndexPage() {
                 return (
                   <Link
                     key={tool.slug}
-                    to={`/tools/${tool.slug}`}
+                    to={`/tools/${tool.slug}/`}
                     className="tile-3d group relative bg-white border border-zinc-200 rounded-2xl p-4 sm:p-6 flex flex-col items-center text-center hover:border-transparent"
                   >
                     <div
@@ -59,7 +59,7 @@ export function ToolsIndexPage() {
 
         <p className="text-center text-sm text-zinc-500">
           Need to edit documents?{' '}
-          <Link to="/pdf" className="text-brand font-semibold hover:underline">
+          <Link to="/pdf/" className="text-brand font-semibold hover:underline">
             Browse all PDF tools →
           </Link>
         </p>

@@ -121,8 +121,8 @@ export const BLOG_POSTS: BlogPost[] = [
           },
         ],
         toolLinks: [
-          { label: 'Resize for Facebook with Image Resizer', to: '/tools/resize' },
-          { label: 'Use Social Media Image Resizer presets', to: '/tools/social-resize' },
+          { label: 'Resize for Facebook with Image Resizer', to: '/tools/resize/' },
+          { label: 'Use Social Media Image Resizer presets', to: '/tools/social-resize/' },
         ],
       },
       {
@@ -185,8 +185,8 @@ export const BLOG_POSTS: BlogPost[] = [
           },
         ],
         toolLinks: [
-          { label: 'Crop portraits accurately with Image Cropper', to: '/tools/crop' },
-          { label: 'Preview circular Profile Picture framing', to: '/tools/profile-picture' },
+          { label: 'Crop portraits accurately with Image Cropper', to: '/tools/crop/' },
+          { label: 'Preview circular Profile Picture framing', to: '/tools/profile-picture/' },
         ],
       },
       {
@@ -228,8 +228,8 @@ export const BLOG_POSTS: BlogPost[] = [
           },
         ],
         toolLinks: [
-          { label: 'Design 16:9 YouTube covers with Thumbnail Maker', to: '/tools/thumbnail' },
-          { label: 'Shrink thumbnails under 2 MB with Image Compressor', to: '/tools/compress' },
+          { label: 'Design 16:9 YouTube covers with Thumbnail Maker', to: '/tools/thumbnail/' },
+          { label: 'Shrink thumbnails under 2 MB with Image Compressor', to: '/tools/compress/' },
         ],
       },
       {
@@ -276,7 +276,7 @@ export const BLOG_POSTS: BlogPost[] = [
           },
         ],
         toolLinks: [
-          { label: 'Resize LinkedIn banners in Image Resizer', to: '/tools/resize' },
+          { label: 'Resize LinkedIn banners in Image Resizer', to: '/tools/resize/' },
         ],
       },
       {
@@ -309,7 +309,7 @@ export const BLOG_POSTS: BlogPost[] = [
           },
         ],
         toolLinks: [
-          { label: 'Create exact 1000 × 1500 Pins in Image Resizer', to: '/tools/resize' },
+          { label: 'Create exact 1000 × 1500 Pins in Image Resizer', to: '/tools/resize/' },
         ],
       },
       {
@@ -378,9 +378,9 @@ export const BLOG_POSTS: BlogPost[] = [
           },
         ],
         toolLinks: [
-          { label: 'Export PNG, JPG, or WEBP with Quality control', to: '/tools/resize' },
-          { label: 'Convert formats with Image Converter', to: '/tools/convert' },
-          { label: 'Hit exact KB limits with Target Size Compressor', to: '/tools/target-size' },
+          { label: 'Export PNG, JPG, or WEBP with Quality control', to: '/tools/resize/' },
+          { label: 'Convert formats with Image Converter', to: '/tools/convert/' },
+          { label: 'Hit exact KB limits with Target Size Compressor', to: '/tools/target-size/' },
         ],
       },
       {
@@ -433,10 +433,10 @@ export const BLOG_POSTS: BlogPost[] = [
         'You can prepare every size right in your browser with ImageFitHub — local processing with before-and-after file size comparisons.',
       ],
       links: [
-        { label: 'Resize & Export JPG/WEBP/PNG', to: '/tools/resize' },
-        { label: 'Social Media Image Resizer', to: '/tools/social-resize' },
-        { label: 'Compress Images', to: '/tools/compress' },
-        { label: 'Crop to Aspect Ratio', to: '/tools/crop' },
+        { label: 'Resize & Export JPG/WEBP/PNG', to: '/tools/resize/' },
+        { label: 'Social Media Image Resizer', to: '/tools/social-resize/' },
+        { label: 'Compress Images', to: '/tools/compress/' },
+        { label: 'Crop to Aspect Ratio', to: '/tools/crop/' },
       ],
     },
   },

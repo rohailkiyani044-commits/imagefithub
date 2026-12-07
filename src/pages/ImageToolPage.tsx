@@ -24,12 +24,12 @@ export function ImageToolPage() {
     .map((p) => ({
       name: p.name,
       tagline: p.tagline,
-      to: `/pdf/${p.slug}`,
+      to: `/pdf/${p.slug}/`,
     }));
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath(`/tools/${tool.slug}`)} />
+      <SeoHead seo={getSeoForPath(`/tools/${tool.slug}/`)} />
       <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
@@ -41,7 +41,7 @@ export function ImageToolPage() {
             Home
           </Link>
           <span>/</span>
-          <Link to="/tools" className="hover:text-brand">
+          <Link to="/tools/" className="hover:text-brand">
             Image Tools
           </Link>
           <span>/</span>
@@ -76,7 +76,7 @@ export function ImageToolPage() {
           relatedTitle="Related image tools"
           relatedItems={mapImageRelated(related)}
           crossLinkItems={crossLinks}
-          allToolsLink={{ to: '/tools', label: 'See all 25 image tools' }}
+          allToolsLink={{ to: '/tools/', label: 'See all 25 image tools' }}
         />
       </main>
 

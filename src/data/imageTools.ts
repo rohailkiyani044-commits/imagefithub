@@ -202,7 +202,7 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
       },
       {
         problem: 'Portal requires strictly under 100 KB or 50 KB',
-        solution: 'Use Compress to Target Size (/tools/target-size), which automatically searches quality and scale steps to fit under your exact KB cap.',
+        solution: 'Use Compress to Target Size (/tools/target-size/), which automatically searches quality and scale steps to fit under your exact KB cap.',
       },
     ],
     faq: [

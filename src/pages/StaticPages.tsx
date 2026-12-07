@@ -8,7 +8,7 @@ import { getSeoForPath } from '../data/routes';
 export function AboutPage() {
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath('/about')} />
+      <SeoHead seo={getSeoForPath('/about/')} />
       <Navbar />
       <main className="max-w-3xl mx-auto px-6 py-20">
         <p className="text-brand font-mono text-xs font-bold uppercase tracking-widest mb-4">
@@ -27,13 +27,13 @@ export function AboutPage() {
           </p>
           <p>
             The platform brings together{' '}
-            <Link to="/tools" className="text-brand hover:underline font-medium">
+            <Link to="/tools/" className="text-brand hover:underline font-medium">
               25 online image tools
             </Link>{' '}
             (including resizing, compression, format conversion between JPG, PNG,
             and WEBP, cropping, background removal, upscaling, and photo
             adjustments) alongside{' '}
-            <Link to="/pdf" className="text-brand hover:underline font-medium">
+            <Link to="/pdf/" className="text-brand hover:underline font-medium">
               11 online PDF tools
             </Link>{' '}
             for editing, merging, splitting, rotating, watermarking, numbering,
@@ -77,7 +77,7 @@ export function AboutPage() {
           <p>
             Have a bug report, tool suggestion, or general question about
             ImageFitHub? You can reach the platform maintainer anytime via the{' '}
-            <Link to="/contact" className="text-brand hover:underline font-medium">
+            <Link to="/contact/" className="text-brand hover:underline font-medium">
               contact page
             </Link>
             .
@@ -94,7 +94,7 @@ export function ContactPage() {
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath('/contact')} />
+      <SeoHead seo={getSeoForPath('/contact/')} />
       <Navbar />
       <main className="max-w-3xl mx-auto px-6 py-20">
         <p className="text-brand font-mono text-xs font-bold uppercase tracking-widest mb-4">
@@ -170,7 +170,7 @@ export function ContactPage() {
 export function PrivacyPage() {
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath('/privacy')} />
+      <SeoHead seo={getSeoForPath('/privacy/')} />
       <Navbar />
       <main className="max-w-3xl mx-auto px-6 py-20">
         <h1 className="text-4xl md:text-5xl font-extrabold tracking-tighter mb-8">
@@ -233,7 +233,7 @@ export function PrivacyPage() {
           <h2 className="text-2xl font-extrabold text-zinc-900">Contact</h2>
           <p>
             Questions about this Privacy Policy? Reach out via the{' '}
-            <Link to="/contact" className="text-brand hover:underline">
+            <Link to="/contact/" className="text-brand hover:underline">
               contact page
             </Link>
             .
@@ -248,7 +248,7 @@ export function PrivacyPage() {
 export function TermsPage() {
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath('/terms')} />
+      <SeoHead seo={getSeoForPath('/terms/')} />
       <Navbar />
       <main className="max-w-3xl mx-auto px-6 py-20">
         <h1 className="text-4xl md:text-5xl font-extrabold tracking-tighter mb-8">
@@ -306,13 +306,13 @@ export function NotFoundPage() {
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link
-              to="/tools"
+              to="/tools/"
               className="btn-3d px-6 py-3 bg-brand text-white text-sm font-semibold rounded-full"
             >
               Browse image tools
             </Link>
             <Link
-              to="/pdf"
+              to="/pdf/"
               className="px-6 py-3 border border-zinc-200 text-sm font-semibold rounded-full hover:border-brand"
             >
               Browse PDF tools

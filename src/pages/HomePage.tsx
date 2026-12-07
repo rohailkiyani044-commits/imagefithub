@@ -19,11 +19,11 @@ export function HomePage() {
         </h1>
         <p className="hero-enter-delay text-lg md:text-xl text-zinc-500 max-w-3xl mx-auto leading-relaxed">
           Resize, compress, convert, crop, and enhance photos with our{' '}
-          <Link to="/tools" className="text-zinc-900 font-semibold underline decoration-zinc-300 hover:text-brand hover:decoration-brand">
+          <Link to="/tools/" className="text-zinc-900 font-semibold underline decoration-zinc-300 hover:text-brand hover:decoration-brand">
             online image tools
           </Link>
           , or merge, split, annotate, and manage documents using our{' '}
-          <Link to="/pdf" className="text-zinc-900 font-semibold underline decoration-zinc-300 hover:text-brand hover:decoration-brand">
+          <Link to="/pdf/" className="text-zinc-900 font-semibold underline decoration-zinc-300 hover:text-brand hover:decoration-brand">
             browser-based PDF tools
           </Link>
           — fast, free, and with no signup required.
@@ -37,7 +37,7 @@ export function HomePage() {
             return (
               <Link
                 key={tool.slug}
-                to={`/tools/${tool.slug}`}
+                to={`/tools/${tool.slug}/`}
                 className="tile-3d group relative bg-white border border-zinc-200 rounded-2xl p-4 sm:p-6 flex flex-col items-center text-center hover:border-transparent"
               >
                 <div
@@ -76,7 +76,7 @@ export function HomePage() {
               return (
                 <Link
                   key={tool.slug}
-                  to={`/pdf/${tool.slug}`}
+                  to={`/pdf/${tool.slug}/`}
                   className="tile-3d bg-white border border-zinc-200 rounded-2xl p-4 sm:p-6 flex flex-col items-center text-center hover:border-transparent"
                 >
                   <div
@@ -97,7 +97,7 @@ export function HomePage() {
 
           <div className="text-center mt-8">
             <Link
-              to="/pdf"
+              to="/pdf/"
               className="btn-3d inline-flex px-6 py-3 bg-zinc-900 text-white text-sm font-semibold rounded-full"
             >
               See all PDF tools

@@ -42,6 +42,29 @@ function extractMeta(html, attr, key) {
   return html.match(re1)?.[1] ?? html.match(re2)?.[1] ?? null;
 }
 
+const ASSET_EXT_RE = /\.(png|jpe?g|webp|svg|ico|xml|txt|css|js|woff2?)$/i;
+
+function collectInternalJsonLdUrls(value, out = []) {
+  if (typeof value === 'string') {
+    if (value.startsWith(CANONICAL_ORIGIN)) {
+      out.push(value);
+    }
+    return out;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectInternalJsonLdUrls(item, out);
+    }
+    return out;
+  }
+  if (value && typeof value === 'object') {
+    for (const val of Object.values(value)) {
+      collectInternalJsonLdUrls(val, out);
+    }
+  }
+  return out;
+}
+
 async function main() {
   const errors = [];
 
@@ -149,10 +172,13 @@ async function main() {
     if (parsedUrl.search || parsedUrl.hash) {
       errors.push(`<loc> must not contain query or hash: ${loc}`);
     }
-    if (parsedUrl.pathname !== '/' && parsedUrl.pathname.endsWith('/')) {
-      errors.push(`<loc> has unexpected trailing slash: ${loc}`);
+    if (!parsedUrl.pathname.endsWith('/')) {
+      errors.push(`<loc> missing required trailing slash: ${loc}`);
     }
-    if (parsedUrl.pathname === '/404') {
+    if (/\/\//.test(parsedUrl.pathname)) {
+      errors.push(`<loc> contains duplicate slashes: ${loc}`);
+    }
+    if (parsedUrl.pathname === '/404' || parsedUrl.pathname === '/404/') {
       errors.push(`404 URL must not be in sitemap: ${loc}`);
     }
 
@@ -224,6 +250,19 @@ async function main() {
         seenDescriptions.set(desc, loc);
       }
 
+      const ogUrl = extractMeta(html, 'property', 'og:url');
+      if (!ogUrl) {
+        errors.push(`Missing og:url on ${loc}`);
+      } else {
+        if (ogUrl !== loc) {
+          errors.push(`og:url mismatch on ${loc}: got "${ogUrl}"`);
+        }
+        const parsedOgUrl = new URL(ogUrl);
+        if (!parsedOgUrl.pathname.endsWith('/') || /\/\//.test(parsedOgUrl.pathname)) {
+          errors.push(`og:url does not have valid trailing-slash path on ${loc}: "${ogUrl}"`);
+        }
+      }
+
       const ogImage = extractMeta(html, 'property', 'og:image');
       const ogWidth = extractMeta(html, 'property', 'og:image:width');
       const ogHeight = extractMeta(html, 'property', 'og:image:height');
@@ -260,6 +299,22 @@ async function main() {
           if ('aggregateRating' in parsed || 'review' in parsed) {
             errors.push(`Disallowed aggregateRating/review schema found on ${loc}`);
           }
+          const internalUrls = collectInternalJsonLdUrls(parsed);
+          for (const jsonUrl of internalUrls) {
+            const parsedJsonUrl = new URL(jsonUrl);
+            if (ASSET_EXT_RE.test(parsedJsonUrl.pathname)) {
+              continue;
+            }
+            if (!parsedJsonUrl.pathname.endsWith('/')) {
+              errors.push(`JSON-LD internal URL missing trailing slash on ${loc}: "${jsonUrl}"`);
+            }
+            if (/\/\//.test(parsedJsonUrl.pathname)) {
+              errors.push(`JSON-LD internal URL contains duplicate slashes on ${loc}: "${jsonUrl}"`);
+            }
+            if (!seenUrls.has(jsonUrl)) {
+              errors.push(`JSON-LD internal URL does not match any canonical sitemap URL on ${loc}: "${jsonUrl}"`);
+            }
+          }
         } catch (err) {
           errors.push(`Invalid JSON-LD on ${loc}: ${err instanceof Error ? err.message : String(err)}`);
         }
@@ -269,7 +324,7 @@ async function main() {
     }
   }
 
-  // Check all internal links in prerendered HTML resolve cleanly
+  // Check all internal links in prerendered HTML resolve cleanly and use trailing slashes
   for (const { loc, html } of pageHtmlEntries) {
     const hrefMatches = [...html.matchAll(/href=["'](\/[^"'#?]*)(?:#[^"']*)?["']/g)];
     for (const m of hrefMatches) {
@@ -281,6 +336,12 @@ async function main() {
         target === '/logo.png'
       ) {
         continue;
+      }
+      if (!target.endsWith('/')) {
+        errors.push(`Internal link "${target}" missing trailing slash in ${loc}`);
+      }
+      if (/\/\//.test(target)) {
+        errors.push(`Internal link "${target}" contains duplicate slashes in ${loc}`);
       }
       if (!seenPaths.has(target)) {
         errors.push(`Broken internal link "${target}" found in ${loc}`);
@@ -347,6 +408,12 @@ async function main() {
         invalidElementsCount,
         allUrlsAbsoluteCanonical: true,
         allUrlsMatchPrerenderedHtml: true,
+        allSitemapLocsTrailingSlash: true,
+        allCanonicalsTrailingSlash: true,
+        allOgUrlsMatchAndTrailingSlash: true,
+        allInternalJsonLdTrailingSlash: true,
+        allInternalLinksTrailingSlash: true,
+        noDuplicateSlashes: true,
         noindexOr404InSitemap: false,
         robotsValid: true,
         robotsSitemap: `${CANONICAL_ORIGIN}/sitemap.xml`,

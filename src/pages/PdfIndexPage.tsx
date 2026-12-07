@@ -11,7 +11,7 @@ export function PdfIndexPage() {
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath('/pdf')} />
+      <SeoHead seo={getSeoForPath('/pdf/')} />
       <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
@@ -39,7 +39,7 @@ export function PdfIndexPage() {
                 return (
                   <Link
                     key={tool.slug}
-                    to={`/pdf/${tool.slug}`}
+                    to={`/pdf/${tool.slug}/`}
                     className="tile-3d group bg-white border border-zinc-200 rounded-2xl p-4 sm:p-6 flex flex-col items-center text-center hover:border-transparent"
                   >
                     <div
@@ -62,7 +62,7 @@ export function PdfIndexPage() {
 
         <p className="text-center text-sm text-zinc-500">
           Looking for image editing?{' '}
-          <Link to="/tools" className="text-brand font-semibold hover:underline">
+          <Link to="/tools/" className="text-brand font-semibold hover:underline">
             Browse all image tools →
           </Link>
         </p>

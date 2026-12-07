@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eraser, PenTool, Trash2, Upload, X } from 'lucide-react';
+import { Eraser, PenTool, Trash2, Type, Upload, X } from 'lucide-react';
 import type { EditorAsset } from '../../utils/pdfEditorTypes';
 
 interface SignatureModalProps {
@@ -16,6 +16,27 @@ const PEN_COLORS = [
   { label: 'Navy Blue', value: '#1d4ed8' },
   { label: 'Dark Red', value: '#b91c1c' },
 ];
+
+const TYPED_STYLES = [
+  {
+    id: 'cursive',
+    label: 'Flowing Script',
+    fontSpec: 'italic 64px "Brush Script MT", "Segoe Script", "Apple Chancery", Georgia, serif',
+    previewFont: '"Brush Script MT", "Segoe Script", Georgia, serif',
+  },
+  {
+    id: 'classic',
+    label: 'Classic Italic',
+    fontSpec: 'italic 58px Georgia, "Times New Roman", serif',
+    previewFont: 'Georgia, "Times New Roman", serif',
+  },
+  {
+    id: 'clean',
+    label: 'Modern Sans',
+    fontSpec: '600 52px system-ui, -apple-system, Arial, sans-serif',
+    previewFont: 'system-ui, -apple-system, Arial, sans-serif',
+  },
+] as const;
 
 function trimSignatureCanvas(source: HTMLCanvasElement): {
   dataUrl: string;
@@ -74,10 +95,12 @@ export function SignatureModal({
   onCreateSignature,
   onDeleteSavedSignature,
 }: SignatureModalProps) {
-  const [tab, setTab] = useState<'draw' | 'upload'>('draw');
+  const [tab, setTab] = useState<'draw' | 'type' | 'upload'>('draw');
   const [penColor, setPenColor] = useState('#111827');
   const [penSize, setPenSize] = useState(3.5);
   const [hasStrokes, setHasStrokes] = useState(false);
+  const [typedText, setTypedText] = useState('');
+  const [typedStyleId, setTypedStyleId] = useState<(typeof TYPED_STYLES)[number]['id']>('cursive');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
@@ -173,6 +196,46 @@ export function SignatureModal({
     onCreateSignature(asset);
   }
 
+  function handleSaveTyped() {
+    const clean = typedText.trim();
+    if (!clean) {
+      setUploadError('Please type your name or initials before placing your signature.');
+      return;
+    }
+    const style = TYPED_STYLES.find((s) => s.id === typedStyleId) ?? TYPED_STYLES[0];
+    const offscreen = document.createElement('canvas');
+    offscreen.width = 960;
+    offscreen.height = 240;
+    const ctx = offscreen.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, offscreen.width, offscreen.height);
+    ctx.font = style.fontSpec;
+    ctx.fillStyle = penColor;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(clean, 24, 120, offscreen.width - 48);
+
+    const trimmed = trimSignatureCanvas(offscreen);
+    offscreen.width = 0;
+    offscreen.height = 0;
+
+    if (!trimmed) {
+      setUploadError('Could not render typed signature. Please try different text.');
+      return;
+    }
+
+    const asset: EditorAsset = {
+      id: `sig-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      kind: 'signature',
+      name: `Typed: ${clean.slice(0, 24)}`,
+      dataUrl: trimmed.dataUrl,
+      mimeType: 'image/png',
+      naturalWidth: trimmed.width,
+      naturalHeight: trimmed.height,
+    };
+    onCreateSignature(asset);
+  }
+
   async function handleUploadFile(file: File | undefined) {
     if (!file) return;
     setUploadError(null);
@@ -198,7 +261,7 @@ export function SignatureModal({
       const asset: EditorAsset = {
         id: `sig-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
         kind: 'signature',
-        name: file.name || `Uploaded Signature`,
+        name: file.name || 'Uploaded Signature',
         dataUrl,
         mimeType: file.type,
         naturalWidth: dims.w,
@@ -226,7 +289,7 @@ export function SignatureModal({
             type="button"
             onClick={onClose}
             aria-label="Close signature dialog"
-            className="size-8 rounded-lg grid place-items-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+            className="size-9 rounded-lg grid place-items-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
           >
             <X className="size-4" />
           </button>
@@ -271,20 +334,34 @@ export function SignatureModal({
             </div>
           )}
 
-          <div className="flex items-center gap-1 p-1 bg-zinc-100 rounded-lg">
+          <div className="grid grid-cols-3 gap-1 p-1 bg-zinc-100 rounded-lg">
             <button
               type="button"
               onClick={() => {
                 setTab('draw');
                 setUploadError(null);
               }}
-              className={`flex-1 inline-flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 tab === 'draw'
                   ? 'bg-white text-zinc-900 shadow-sm'
                   : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
-              <PenTool className="size-3.5" /> Draw Signature
+              <PenTool className="size-3.5" /> Draw
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTab('type');
+                setUploadError(null);
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                tab === 'type'
+                  ? 'bg-white text-zinc-900 shadow-sm'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <Type className="size-3.5" /> Type
             </button>
             <button
               type="button"
@@ -292,17 +369,17 @@ export function SignatureModal({
                 setTab('upload');
                 setUploadError(null);
               }}
-              className={`flex-1 inline-flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 tab === 'upload'
                   ? 'bg-white text-zinc-900 shadow-sm'
                   : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
-              <Upload className="size-3.5" /> Upload Image
+              <Upload className="size-3.5" /> Upload
             </button>
           </div>
 
-          {tab === 'draw' ? (
+          {tab === 'draw' && (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -381,7 +458,98 @@ export function SignatureModal({
                 </button>
               </div>
             </div>
-          ) : (
+          )}
+
+          {tab === 'type' && (
+            <div className="space-y-3.5">
+              <label className="block">
+                <span className="block text-xs font-semibold text-zinc-700 mb-1">
+                  Type full name or initials
+                </span>
+                <input
+                  type="text"
+                  value={typedText}
+                  onChange={(e) => {
+                    setTypedText(e.target.value);
+                    setUploadError(null);
+                  }}
+                  placeholder="e.g. Alex Morgan"
+                  maxLength={48}
+                  className="w-full h-11 rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900 focus:outline-none focus:border-brand"
+                />
+              </label>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-zinc-600">Ink:</span>
+                {PEN_COLORS.map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => setPenColor(c.value)}
+                    aria-label={c.label}
+                    title={c.label}
+                    className={`size-6 rounded-full border-2 transition-transform ${
+                      penColor === c.value
+                        ? 'border-brand scale-110'
+                        : 'border-zinc-200'
+                    }`}
+                    style={{ backgroundColor: c.value }}
+                  />
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-zinc-700">
+                  Signature style
+                </span>
+                <div className="grid grid-cols-1 gap-2">
+                  {TYPED_STYLES.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setTypedStyleId(st.id)}
+                      className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-colors ${
+                        typedStyleId === st.id
+                          ? 'border-brand bg-rose-50/40'
+                          : 'border-zinc-200 bg-white hover:border-zinc-300'
+                      }`}
+                    >
+                      <span
+                        className={`text-2xl leading-none truncate ${
+                          st.id === 'clean' ? 'font-semibold' : 'italic'
+                        }`}
+                        style={{
+                          fontFamily: st.previewFont,
+                          color: penColor,
+                        }}
+                      >
+                        {typedText.trim() || 'Alex Morgan'}
+                      </span>
+                      <span className="text-[11px] font-medium text-zinc-500 shrink-0">
+                        {st.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {uploadError && (
+                <p className="text-xs font-medium text-red-600">{uploadError}</p>
+              )}
+
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={handleSaveTyped}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-brand hover:bg-brand-dark px-5 py-2.5 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                >
+                  Save & Place Signature
+                </button>
+              </div>
+            </div>
+          )}
+
+          {tab === 'upload' && (
             <div className="space-y-3">
               <input
                 ref={fileInputRef}

@@ -19,6 +19,7 @@ interface ToolSeoSectionsProps {
   useCases?: ToolUseCase[];
   limitations?: string[];
   troubleshooting?: ToolTroubleshootingItem[];
+  guides?: Array<{ title: string; body: string }>;
   faq: ToolFaq[];
   relatedTitle: string;
   relatedItems: Array<{
@@ -48,6 +49,7 @@ export function ToolSeoSections({
   useCases,
   limitations,
   troubleshooting,
+  guides,
   faq,
   relatedTitle,
   relatedItems,
@@ -129,6 +131,27 @@ export function ToolSeoSections({
           ))}
         </ol>
       </section>
+
+      {guides && guides.length > 0 && (
+        <section className="mt-16 max-w-4xl mx-auto">
+          <h2 className="text-2xl font-extrabold tracking-tight mb-6">
+            Detailed guide &amp; technical notes
+          </h2>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {guides.map((g) => (
+              <div
+                key={g.title}
+                className="p-5 bg-zinc-50 border border-zinc-200/80 rounded-2xl"
+              >
+                <h3 className="font-bold text-zinc-900 text-base mb-1.5">
+                  {g.title}
+                </h3>
+                <p className="text-sm text-zinc-600 leading-relaxed">{g.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {useCases && useCases.length > 0 && (
         <section className="mt-16 max-w-4xl mx-auto">
@@ -266,7 +289,7 @@ export function mapImageRelated(tools: ImageToolDef[]) {
     slug: t.slug,
     name: t.name,
     tagline: t.tagline,
-    to: `/tools/${t.slug}`,
+    to: `/tools/${t.slug}/`,
   }));
 }
 
@@ -275,6 +298,6 @@ export function mapPdfRelated(tools: PdfToolDef[]) {
     slug: t.slug,
     name: t.name,
     tagline: t.tagline,
-    to: `/pdf/${t.slug}`,
+    to: `/pdf/${t.slug}/`,
   }));
 }

@@ -21,12 +21,15 @@ function EditPdfUploadFallback() {
         <span className="text-lg font-bold text-zinc-900">
           Drop PDF here or browse file
         </span>
-        <span className="text-sm text-zinc-500 max-w-md">
-          Add text overlays, signatures, images, highlights, shapes, and reorder or
-          rotate pages — 100% locally in your browser with zero uploads.
+        <span className="text-sm text-zinc-500 max-w-lg">
+          Edit existing PDF text, add text boxes, sign, highlight, strike through,
+          annotate, and manage pages directly in your browser.
         </span>
         <span className="btn-3d mt-2 inline-flex items-center gap-2 bg-brand text-white text-sm font-semibold rounded-full px-7 py-3">
           Select PDF File
+        </span>
+        <span className="text-xs text-zinc-500 mt-1">
+          Your PDF is processed locally in your browser. The document is not uploaded to our editing server.
         </span>
       </div>
     </div>
@@ -56,19 +59,23 @@ export function PdfToolPage() {
     return <NotFoundPage />;
   }
 
-  const related = getRelatedPdfTools(tool.slug, 4);
+  const related = tool.relatedPdfSlugs?.length
+    ? tool.relatedPdfSlugs
+        .map((s) => getPdfTool(s))
+        .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    : getRelatedPdfTools(tool.slug, 4);
   const crossLinks = (tool.relatedImageSlugs ?? [])
     .map((imgSlug) => getImageTool(imgSlug))
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
     .map((item) => ({
       name: item.name,
       tagline: item.tagline,
-      to: `/tools/${item.slug}`,
+      to: `/tools/${item.slug}/`,
     }));
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans">
-      <SeoHead seo={getSeoForPath(`/pdf/${tool.slug}`)} />
+      <SeoHead seo={getSeoForPath(`/pdf/${tool.slug}/`)} />
       <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
@@ -80,7 +87,7 @@ export function PdfToolPage() {
             Home
           </Link>
           <span>/</span>
-          <Link to="/pdf" className="hover:text-brand">
+          <Link to="/pdf/" className="hover:text-brand">
             PDF Tools
           </Link>
           <span>/</span>
@@ -121,11 +128,12 @@ export function PdfToolPage() {
           useCases={tool.useCases}
           limitations={tool.limitations}
           troubleshooting={tool.troubleshooting}
+          guides={tool.guides}
           faq={tool.faq}
           relatedTitle="Related PDF tools"
           relatedItems={mapPdfRelated(related)}
           crossLinkItems={crossLinks}
-          allToolsLink={{ to: '/pdf', label: `See all ${PDF_TOOLS.length} PDF tools` }}
+          allToolsLink={{ to: '/pdf/', label: `See all ${PDF_TOOLS.length} PDF tools` }}
         />
       </main>
 
