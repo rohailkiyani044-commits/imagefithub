@@ -319,8 +319,32 @@ async function main() {
           errors.push(`Invalid JSON-LD on ${loc}: ${err instanceof Error ? err.message : String(err)}`);
         }
       }
+      // Verify required favicon links exist in prerendered HTML
+      for (const faviconHref of [
+        '/favicon-48x48.png',
+        '/favicon-192x192.png',
+        '/favicon.ico',
+        '/apple-touch-icon.png',
+      ]) {
+        if (!html.includes(`href="${faviconHref}"`)) {
+          errors.push(`Missing favicon link "${faviconHref}" in ${loc}`);
+        }
+      }
     } catch {
       errors.push(`Missing prerendered HTML file for sitemap URL ${loc} (${htmlPath})`);
+    }
+  }
+
+  for (const faviconFile of [
+    'favicon-48x48.png',
+    'favicon-192x192.png',
+    'favicon.ico',
+    'apple-touch-icon.png',
+  ]) {
+    try {
+      await fs.access(path.join(distDir, faviconFile));
+    } catch {
+      errors.push(`Missing favicon file in dist/: ${faviconFile}`);
     }
   }
 
@@ -333,6 +357,10 @@ async function main() {
         target.startsWith('/assets/') ||
         target.startsWith('/og/') ||
         target === '/favicon.png' ||
+        target === '/favicon-48x48.png' ||
+        target === '/favicon-192x192.png' ||
+        target === '/favicon.ico' ||
+        target === '/apple-touch-icon.png' ||
         target === '/logo.png'
       ) {
         continue;
