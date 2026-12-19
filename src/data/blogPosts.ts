@@ -63,16 +63,14 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'social-media-image-sizes-cheatsheet',
-    title:
-      'Social Media Image Sizes: Complete Guide for Facebook, Instagram, YouTube, LinkedIn, Pinterest and Other Platforms',
-    excerpt:
-      'Exact pixel dimensions, recommended vs. minimum sizes, aspect ratios, safe zones, and format settings for Facebook, Instagram, YouTube, LinkedIn, Pinterest, X, and TikTok.',
+    title: 'Social Media Image Sizes and Aspect Ratio Cheat Sheet',
+    excerpt: 'Check pixel dimensions for Facebook posts, Instagram photos, YouTube banners and more. Compare aspect ratios and safe zones before resizing.',
     date: '2026-05-22',
     readTime: '12 min read',
     category: 'Guides',
     content: [
-      'Uploading an image at arbitrary dimensions causes social networks to auto-crop heads, clip banner headlines on mobile, or apply heavy server-side recompression that leaves typography blurry. Starting from each platform’s target pixel dimensions and aspect ratio prevents distortion before you hit publish.',
-      'Across platforms, keep two distinct measurements in mind: recommended upload dimensions for crisp rendering on high-DPI screens, and minimum accepted dimensions or central safe zones where UI elements like profile avatars and captions never overlap.',
+      'Start with the placement. A Facebook post and a cover photo use different crops. Find the platform below, then match the aspect ratio before setting the pixel dimensions.',
+      'For example, a 1200 × 1200 square and a 1200 × 630 landscape image have the same width. To make the landscape version, crop the square first and check that text and faces remain visible. Preview the result on mobile and desktop.',
     ],
     sections: [
       {

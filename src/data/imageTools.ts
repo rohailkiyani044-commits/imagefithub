@@ -144,9 +144,9 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
     tagline: 'Shrink photo file sizes with quality control.',
     description:
       'Compress large photos to smaller JPG files in your browser using an adjustable 10%–100% quality slider with live KB comparison.',
-    seoTitle: 'Free Online Image Compressor — Reduce Image Size in Browser | ImageFitHub',
+    seoTitle: 'Compress Images Online – Adjust JPG Quality | ImageFitHub',
     seoDescription:
-      'Compress JPG, PNG, and WEBP photos into smaller JPEG files in your browser. Adjust compression quality from 10% to 100% and compare KB savings before downloading.',
+      'Reduce photo file size with a JPG quality slider. Compare the original and compressed sizes in KB before downloading your image.',
     category: 'Optimize',
     kind: 'canvas',
     color: 'text-emerald-600',
@@ -439,10 +439,10 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
     h1: 'Online Image Upscaler — Enlarge Images 2x, 3x & 4x',
     tagline: 'Enlarge images 2x, 3x, or 4x with edge sharpening.',
     description:
-      'Scale smaller graphics, icons, and photos 2x, 3x, or 4x in your browser using high-quality canvas interpolation and edge sharpening.',
-    seoTitle: 'Free Image Upscaler — Enlarge Photos 2x, 3x & 4x Online | ImageFitHub',
+      'At 2×, an 800 × 600 photo becomes 1600 × 1200 pixels. Enlargement can smooth edges but cannot recover detail missing from the original.',
+    seoTitle: 'Image Upscaler – Enlarge Pictures 2×, 3× or 4× | ImageFitHub',
     seoDescription:
-      'Enlarge small graphics, screenshots, and photos 2x, 3x, or 4x in your browser using high-quality canvas resampling and a sharpening filter.',
+      'Enlarge a picture online with interpolation and edge sharpening. See what 2×, 3× and 4× mean for your image dimensions before you export.',
     category: 'Transform',
     kind: 'canvas',
     color: 'text-fuchsia-600',
@@ -616,10 +616,10 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
     h1: 'Free WEBP Converter — Convert Images to Modern WEBP',
     tagline: 'Convert to modern WEBP format.',
     description:
-      'WEBP delivers smaller files than PNG or JPG at the same quality. Great for web performance.',
-    seoTitle: 'Free WEBP Converter — Convert PNG & JPG to WEBP | ImageFitHub',
+      'Convert a JPG or PNG to WebP. File size savings vary, so check the downloaded image before replacing your original.',
+    seoTitle: 'Convert Images to WebP – JPG and PNG Converter | ImageFitHub',
     seoDescription:
-      'Convert JPG, PNG, and AVIF images to modern WEBP format in one click. Cut website image weight and boost Core Web Vitals free in your browser.',
+      'Convert JPG or PNG images to WebP in your browser. Compare the saved file with your original to see whether WebP reduces its size.',
     category: 'Convert',
     kind: 'canvas',
     color: 'text-teal-600',
@@ -1330,9 +1330,9 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
     tagline: 'Add top and bottom meme text.',
     description:
       'Create classic memes with bold impact-style top and bottom captions. Free, browser-based, and watermark-free.',
-    seoTitle: 'Free Meme Generator — Add Top & Bottom Text No Watermark | ImageFitHub',
+    seoTitle: 'Meme Caption Generator – Top and Bottom Text | ImageFitHub',
     seoDescription:
-      'Create classic memes online with bold Impact-style top and bottom captions. Zero watermarks, local browser rendering, and free JPEG download.',
+      'Make a meme from your own image. Add bold top and bottom captions in your browser and download the result without a watermark.',
     category: 'Create',
     kind: 'canvas',
     color: 'text-violet-600',

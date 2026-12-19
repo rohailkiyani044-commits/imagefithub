@@ -42,7 +42,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
       'Select a line to change existing PDF text, or use Add Text to fill in a form. You can also sign, highlight and rearrange pages in your browser.',
     seoTitle: 'Edit PDF Online Free – Change Text & Sign | ImageFitHub',
     seoDescription:
-      'Edit existing PDF text, fill in forms and sign PDFs online for free. Add notes or images and download your edited PDF in your browser. No account required.',
+      'Edit selectable PDF text online for free. Fill in blank fields, sign a form or annotate a scanned page in your browser. Download without an account.',
     category: 'Edit',
     accept: 'pdf',
     multiple: false,
@@ -261,10 +261,10 @@ export const PDF_TOOLS: PdfToolDef[] = [
     h1: 'Split PDF Online — Extract a Page Range Free',
     tagline: 'Extract a page range into a new PDF.',
     description:
-      'Pull out a specific range of pages from a PDF and save them as a brand new document.',
-    seoTitle: 'Split PDF Online Free — Extract Pages from PDF | ImageFitHub',
+      'Choose the first and last pages to keep. For example, selecting pages 3 through 7 creates a new five-page PDF.',
+    seoTitle: 'Split PDF Online Free – Extract a Page Range | ImageFitHub',
     seoDescription:
-      'Extract any page range from a PDF into a separate file right in your browser. Fast, private PDF splitter with no signup or file size restrictions.',
+      'Save a range of pages as a separate PDF in your browser. For example, extract pages 3 through 7 from a longer document without changing the original.',
     category: 'Organize',
     accept: 'pdf',
     multiple: false,
@@ -361,10 +361,10 @@ export const PDF_TOOLS: PdfToolDef[] = [
     h1: 'Rotate PDF Pages Online — 90°, 180° & 270° Clockwise',
     tagline: 'Turn every page 90, 180 or 270 degrees.',
     description:
-      'Fix sideways or upside-down scans by rotating all pages of your PDF at once.',
-    seoTitle: 'Rotate PDF Online Free — Fix Sideways PDF Scans | ImageFitHub',
+      'If the top of the scan points left, choose 90° clockwise. If it points right, choose 270°. For an upside-down document, choose 180°. This rotates every page.',
+    seoTitle: 'Rotate PDF Online Free – Turn All Pages | ImageFitHub',
     seoDescription:
-      'Rotate PDF pages 90°, 180°, or 270° clockwise directly in your browser and save permanently. Local and free with no signup required.',
+      'Fix a sideways scan or an upside-down PDF. Rotate every page 90°, 180° or 270° clockwise in your browser and download the corrected file.',
     category: 'Edit',
     accept: 'pdf',
     multiple: false,
@@ -549,10 +549,10 @@ export const PDF_TOOLS: PdfToolDef[] = [
     h1: 'Watermark PDF Online — Stamp Diagonal Text on Every Page',
     tagline: 'Stamp text across every page.',
     description:
-      'Add a diagonal text watermark to all pages of a PDF with adjustable size and opacity.',
-    seoTitle: 'Watermark PDF Online Free — Add Text Stamp to PDF | ImageFitHub',
+      'Type a label such as DRAFT, then adjust its size and opacity. The same diagonal watermark appears on every page.',
+    seoTitle: 'Watermark PDF Online Free – Add Text to Every Page | ImageFitHub',
     seoDescription:
-      'Add a custom diagonal text watermark across every page of a PDF online. Customize watermark text, font size, and opacity privately in your browser.',
+      'Mark every PDF page with a diagonal text watermark such as DRAFT or SAMPLE. Adjust the size and opacity before downloading the PDF.',
     category: 'Edit',
     accept: 'pdf',
     multiple: false,
@@ -600,10 +600,10 @@ export const PDF_TOOLS: PdfToolDef[] = [
     h1: 'Add Page Numbers to PDF Online — Automatic Footer Numbering',
     tagline: 'Number every page automatically.',
     description:
-      'Insert clean page numbers at the bottom of every page of your PDF in one click.',
-    seoTitle: 'Add Page Numbers to PDF Online Free — Number PDF Pages | ImageFitHub',
+      'Add page numbers to the bottom of every page. If you are combining files, merge them first so the numbering runs continuously.',
+    seoTitle: 'Paginate PDF Online – Add Page Numbers Free | ImageFitHub',
     seoDescription:
-      'Insert clean page numbers at the bottom center or bottom right of every PDF page. Choose starting page number and download free in your browser.',
+      'Add page numbers to the bottom of every PDF page. Merge your files first, then number the finished document in one continuous sequence.',
     category: 'Edit',
     accept: 'pdf',
     multiple: false,
