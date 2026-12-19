@@ -36,22 +36,22 @@ export const PDF_TOOLS: PdfToolDef[] = [
   {
     slug: 'edit-pdf',
     name: 'Edit PDF',
-    h1: 'Edit PDF Online Free – Edit Text, Sign & Annotate',
+    h1: 'Free Online PDF Editor – Edit Existing Text, Sign & Annotate',
     tagline: 'Edit existing text, add text, sign, annotate and manage pages.',
     description:
-      'Edit existing PDF text, insert new text boxes, sign, highlight, strike through, leave sticky notes, insert images, and organize pages directly in your browser.',
-    seoTitle: 'Edit PDF Online Free – Edit Text, Sign & Annotate PDFs | ImageFitHub',
+      'Select a line to change existing PDF text, or use Add Text to fill in a form. You can also sign, highlight and rearrange pages in your browser.',
+    seoTitle: 'Edit PDF Online Free – Change Text & Sign | ImageFitHub',
     seoDescription:
-      'Edit PDF text online for free. Replace existing text, add text, sign, annotate, organize pages and export PDFs directly in your browser. No account required.',
+      'Edit existing PDF text, fill in forms and sign PDFs online for free. Add notes or images and download your edited PDF in your browser. No account required.',
     category: 'Edit',
     accept: 'pdf',
     multiple: false,
     color: 'text-rose-600',
     bg: 'bg-rose-50',
     overview:
-      'Need to update words or figures on an existing PDF, fill out a form, sign an agreement, highlight or strike through clauses, insert an image, or reorganize pages without installing desktop software? ImageFitHub Edit PDF gives you a complete browser workspace powered locally by PDF.js and pdf-lib. You can edit or delete existing selectable PDF text lines directly, place new text boxes anywhere, annotate with shapes and sticky comments, and organize pages—all without uploading files to any server.',
+      'To correct a typo, choose Edit Text and select the line you want to change. To fill in a blank field, choose Add Text and click where the answer belongs. If you cannot select words on a scanned page, you can still add a note or signature. Editing the original words requires a text layer.',
     howItWorks:
-      'Your PDF is processed locally in your browser. The document is not uploaded to our editing server. PDF.js lazy-loads inside your browser tab to render crisp previews and extract selectable text blocks with coordinates, font sizes, and sampled colors. When exporting, pdf-lib writes eligible single-operator text edits directly into standard WinAnsi PDF content streams and cleanly handles styled, moved, rotated, or subset-font text replacements with background-matched rendering plus vector annotations.',
+      'The editor reads selectable text in your browser. Some fonts cannot be reused, so replacement text may look different or take up more space. After saving, open the downloaded PDF and check line breaks, signatures and page order before sharing it.',
     features: [
       'Edit or delete existing selectable PDF text lines in place, or add new movable, resizable text boxes (Helvetica, Times Roman, Courier, bold/italic, colors, alignment)',
       'Draw, type, or upload reusable signatures and insert PNG, JPG, or WEBP images anywhere on any page',
@@ -61,7 +61,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
     supportedFormats: {
       input: ['PDF (.pdf, unencrypted digital or scanned files)', 'PNG / JPG / WEBP images & signatures'],
       output: ['PDF (.pdf)'],
-      note: 'All rendering, existing-text detection, and final PDF export run locally in your browser. Whiteout places a visual white cover and is not permanent cryptographic redaction.',
+      note: 'All rendering, existing-text detection, and final PDF export run locally in your browser. Whiteout hides content visually. The underlying text may still be recoverable.',
     },
     steps: [
       'Select or drop an unencrypted PDF file into the browser workspace.',
@@ -92,7 +92,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
       },
       {
         title: 'Whiteout vs true secure redaction',
-        body: 'Whiteout draws an opaque white rectangle visually over sensitive text or graphics so it appears blank when printed or viewed. Because Whiteout does not cryptographically scrub underlying text streams from complex PDF objects, you should always use a dedicated PDF redaction tool that permanently purges content objects when handling confidential or classified records.',
+        body: 'Whiteout covers an area on the page. Someone may still be able to copy the text or remove the cover. For sensitive information, use a dedicated redaction tool and verify the exported file before sharing it.',
       },
     ],
     useCases: [
@@ -112,7 +112,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
     limitations: [
       'Scanned or image-only PDF pages do not contain a selectable text layer; OCR is required to edit scanned text natively, though you can still annotate, sign, whiteout, and add new text overlays.',
       'Embedded or subsetted custom fonts cannot always be safely rewritten directly at the glyph level; replacement text uses compatible Helvetica, Times Roman, or Courier fonts and indicates the active edit method clearly.',
-      'Whiteout places a visual white box rather than permanent cryptographic redaction—use a dedicated redaction tool for highly confidential files.',
+      'Whiteout can leave the original content in the PDF. Do not use it to remove sensitive information.',
       'Encrypted or password-locked PDFs must be unlocked before loading locally, and very large multi-hundred-page scans depend on available browser memory.',
     ],
     troubleshooting: [
@@ -144,15 +144,19 @@ export const PDF_TOOLS: PdfToolDef[] = [
       },
       {
         q: 'Is Whiteout the same as permanent PDF redaction?',
-        a: 'No. Whiteout places an opaque white visual cover over an area of the page. For confidential documents requiring irreversible removal of underlying text streams, use a dedicated cryptographic PDF redaction tool.',
+        a: 'No. Covered text may still be searchable or selectable. Use a dedicated redaction tool to remove sensitive content.',
       },
       {
         q: 'Are my PDF files uploaded to a server?',
         a: 'No. Your PDF is processed locally in your browser. The document is not uploaded to our editing server.',
       },
       {
-        q: 'Does Edit PDF work on scanned PDFs and mobile phones?',
-        a: 'Yes for signing, annotating, adding text, whiteout, and page management on both desktop and mobile touchscreens. However, scanned image-only PDFs lack a selectable text layer for direct text-block editing unless processed with OCR first.',
+        q: 'How do I fill in a PDF form on my phone?',
+        a: 'Choose Add Text, tap a blank field and type your answer. Use Sign to add a signature. Open the downloaded copy to check that the text fits each field.',
+      },
+      {
+        q: 'Can I edit text in a scanned PDF?',
+        a: 'An image-only scan has no selectable words. You can add text or a signature over the page. To change the original words, first use optical character recognition (OCR) to create a text layer.',
       },
     ],
     relatedPdfSlugs: [
@@ -167,6 +171,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'merge-pdf',
+    relatedPdfSlugs: ['remove-pages', 'rotate-pdf', 'page-numbers', 'edit-pdf'],
     name: 'Merge PDF',
     h1: 'Merge PDF Files Online — Free PDF Combiner',
     tagline: 'Combine several PDFs into one file.',
@@ -251,6 +256,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'split-pdf',
+    relatedPdfSlugs: ['merge-pdf', 'remove-pages', 'extract-text', 'edit-pdf'],
     name: 'Split PDF',
     h1: 'Split PDF Online — Extract a Page Range Free',
     tagline: 'Extract a page range into a new PDF.',
@@ -300,6 +306,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'remove-pages',
+    relatedPdfSlugs: ['split-pdf', 'merge-pdf', 'page-numbers', 'edit-pdf'],
     name: 'Remove Pages',
     h1: 'Remove PDF Pages Online — Delete Unwanted Pages',
     tagline: 'Delete unwanted pages from a PDF.',
@@ -349,6 +356,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'rotate-pdf',
+    relatedPdfSlugs: ['remove-pages', 'merge-pdf', 'edit-pdf', 'pdf-to-jpg'],
     name: 'Rotate PDF',
     h1: 'Rotate PDF Pages Online — 90°, 180° & 270° Clockwise',
     tagline: 'Turn every page 90, 180 or 270 degrees.',
@@ -399,6 +407,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'jpg-to-pdf',
+    relatedPdfSlugs: ['rotate-pdf', 'merge-pdf', 'edit-pdf', 'compress-pdf'],
     name: 'JPG to PDF',
     h1: 'JPG to PDF Converter — Turn Images into a Single PDF',
     tagline: 'Turn images into a single PDF document.',
@@ -484,6 +493,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'pdf-to-jpg',
+    relatedPdfSlugs: ['jpg-to-pdf', 'split-pdf', 'rotate-pdf', 'extract-text'],
     name: 'PDF to JPG',
     h1: 'PDF to JPG Converter — Export Every PDF Page as Image',
     tagline: 'Export every page as an image.',
@@ -534,6 +544,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'watermark-pdf',
+    relatedPdfSlugs: ['edit-pdf', 'page-numbers', 'merge-pdf', 'compress-pdf'],
     name: 'Watermark PDF',
     h1: 'Watermark PDF Online — Stamp Diagonal Text on Every Page',
     tagline: 'Stamp text across every page.',
@@ -584,6 +595,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'page-numbers',
+    relatedPdfSlugs: ['merge-pdf', 'remove-pages', 'watermark-pdf', 'edit-pdf'],
     name: 'Add Page Numbers',
     h1: 'Add Page Numbers to PDF Online — Automatic Footer Numbering',
     tagline: 'Number every page automatically.',
@@ -633,6 +645,7 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'compress-pdf',
+    relatedPdfSlugs: ['remove-pages', 'split-pdf', 'pdf-to-jpg', 'edit-pdf'],
     name: 'Compress PDF',
     h1: 'Compress PDF Online — Optimize & Shrink PDF File Size',
     tagline: 'Rebuild a PDF into a smaller file.',
@@ -718,8 +731,9 @@ export const PDF_TOOLS: PdfToolDef[] = [
   },
   {
     slug: 'extract-text',
+    relatedPdfSlugs: ['edit-pdf', 'split-pdf', 'pdf-to-jpg', 'remove-pages'],
     name: 'PDF to Text',
-    h1: 'PDF to Text Extractor — Pull Readable Text from Any PDF',
+    h1: 'PDF to Text – Extract Selectable Text from a PDF',
     tagline: 'Pull all readable text out of a PDF.',
     description:
       'Extract the text content of every page of a PDF and download it as a plain .txt file.',
