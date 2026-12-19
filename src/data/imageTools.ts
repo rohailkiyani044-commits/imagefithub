@@ -202,7 +202,7 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
       },
       {
         problem: 'Portal requires strictly under 100 KB or 50 KB',
-        solution: 'Use Compress to Target Size (/tools/target-size/), which automatically searches quality and scale steps to fit under your exact KB cap.',
+        solution: 'Use Compress to Target Size and enter the maximum file size your form accepts in KB.',
       },
     ],
     faq: [
@@ -1422,19 +1422,19 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
   {
     slug: 'target-size',
     name: 'Compress to Target Size',
-    h1: 'Compress Image to Exact KB Size — 20KB, 50KB, 100KB & More',
-    tagline: 'Hit an exact file size in KB.',
+    h1: 'Compress an Image to Fit a 20 KB, 50 KB or 100 KB Limit',
+    tagline: 'Shrink a photo to fit your KB limit.',
     description:
-      'Compress an image down to a specific file size limit (for example 100 KB) automatically — ideal for forms and uploads.',
-    seoTitle: 'Compress Image to Target Size in KB Online Free | ImageFitHub',
+      'Enter the maximum size your form accepts. Check the resulting file size before downloading your JPG.',
+    seoTitle: 'Compress Image to 50 KB, 100 KB or a Custom Limit | ImageFitHub',
     seoDescription:
-      'Automatically compress photos to target a strict KB file size limit such as 50 KB, 100 KB, or 200 KB for visa, job, and portal uploads in your browser.',
+      'Set a custom size limit in KB for a job application or online form. Compress a JPG, PNG, WebP or AVIF image in your browser and download a JPG for free.',
     category: 'Optimize',
     kind: 'canvas',
     color: 'text-teal-600',
     bg: 'bg-teal-50',
     overview:
-      'Government portals, scholarship applications, and job forms often enforce strict maximum upload limits like 50 KB, 100 KB, or 200 KB. Instead of guessing quality sliders repeatedly, enter your exact KB target and let ImageFitHub automatically tune JPEG compression and, if needed, scale dimensions until your file fits.',
+      'Government portals, scholarship applications, and job forms often enforce strict maximum upload limits like 50 KB, 100 KB, or 200 KB. For a 100 KB limit, enter 100. A 94 KB JPG meets that size requirement. If your form also requires specific pixel dimensions, check those before submitting.',
     features: [
       'Enter any target file size limit in kilobytes (KB)',
       'Multi-pass adaptive compression tries quality reduction first to preserve full resolution',
@@ -1444,7 +1444,7 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
     supportedFormats: {
       input: ['PNG', 'JPG / JPEG', 'WEBP', 'AVIF'],
       output: ['JPG'],
-      note: 'Automatically searches quality and scale steps to meet your exact KB limit.',
+      note: 'The tool adjusts JPEG quality first and may reduce pixel dimensions if needed.',
     },
     steps: [
       'Upload the image you need to shrink under a portal limit.',
@@ -1454,8 +1454,8 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
     ],
     faq: [
       {
-        q: 'How does it reach an exact KB limit without ruining resolution?',
-        a: 'First it steps down JPEG compression quality while keeping 100% of your original pixel dimensions. Only if the file is still above your KB target does it gently scale down dimensions.',
+        q: 'Will a 100 KB target produce a file of exactly 100 KB?',
+        a: 'No. The target is an upper limit. The final size depends on the image and the available compression settings. Check the output size before uploading.',
       },
       {
         q: 'Is it safe to use for passport or government application uploads?',
