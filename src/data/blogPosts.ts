@@ -47,6 +47,144 @@ export interface BlogPost {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    "slug": "photo-under-100kb-same-dimensions",
+    "title": "How to Keep a Photo Under 100 KB at the Same Dimensions",
+    "excerpt": "Meet a photo upload limit while keeping the required width and height. Follow a 600 × 600 pixel example and check the exported JPG before you submit it.",
+    "category": "Optimization",
+    "date": "2026-12-20",
+    "readTime": "2 min read",
+    "content": [
+      "Suppose a form asks for a 600 × 600 pixel JPG under 100 KB. Your photo already measures 600 × 600, but the file weighs 182 KB. Start by lowering JPEG quality. Resizing the picture again could make it fail the dimension check."
+    ],
+    "sections": [
+      {
+        "id": "check",
+        "heading": "Read the upload rules first",
+        "paragraphs": [
+          "Write down the allowed format, width, height and maximum file size. Check whether the dimensions are exact or a minimum. The numbers in this example are illustrative. Use the requirements printed on your form.",
+          "If the image is already the right size, skip resizing. For a rectangular photo that needs to be square, crop it to a square before resizing. Stretching a rectangle into a square will distort the subject."
+        ],
+        "toolLinks": [
+          {
+            "label": "Crop a photo",
+            "to": "/tools/crop/"
+          },
+          {
+            "label": "Set pixel dimensions",
+            "to": "/tools/resize/"
+          }
+        ]
+      },
+      {
+        "id": "quality",
+        "heading": "Reduce JPEG quality in small steps",
+        "paragraphs": [
+          "Open the image compressor and choose JPG. If the quality control uses percentages, try 85% first. Check the result, then try 80% or 75% if the file is still too large. Start each attempt from the same original to avoid repeatedly compressing an already compressed JPG.",
+          "Compare the smallest details at full size. Look at hair, edges around glasses and small lettering. Stop at the highest quality that meets the limit. A sharp 94 KB photo is fine for a 100 KB maximum."
+        ],
+        "toolLinks": [
+          {
+            "label": "Compress an image",
+            "to": "/tools/compress/"
+          }
+        ]
+      },
+      {
+        "id": "verify",
+        "heading": "Check the downloaded file",
+        "paragraphs": [
+          "On Windows, right-click the downloaded file and open Properties. General shows the file size. Use Size instead of Size on disk. Under Details, check the width and height. On a Mac, select the file in Finder and press Command-I to see its information.",
+          "A 94 KB file at 540 × 540 pixels fails our example even though it passes the size check. If you used automatic compression, the tool may have reduced the dimensions. Return to the original and try manual quality adjustments. If the form allows smaller dimensions, automatic compression can save time."
+        ],
+        "toolLinks": [
+          {
+            "label": "Set a KB limit",
+            "to": "/tools/target-size/"
+          }
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Why is a 100 KB photo rejected?",
+        "a": "The displayed size may be rounded. Aim a few KB below the limit, then check the required format and dimensions. Make sure you selected the newly downloaded copy."
+      },
+      {
+        "q": "Can every photo fit under 50 KB at full resolution?",
+        "a": "No. Fine detail and image noise take space. If the picture becomes unreadable, try a clearer original with a simpler background where the form permits it."
+      }
+    ]
+  },
+  {
+    "slug": "pdf-font-changes-after-editing",
+    "title": "Why PDF Fonts Change After Editing and How to Fix It",
+    "excerpt": "Find out why replacement text looks different, clips or wraps in a PDF. Try a one-line test before editing the rest of your document.",
+    "category": "PDF",
+    "date": "2026-12-20",
+    "readTime": "2 min read",
+    "content": [
+      "If a corrected word looks wider or the bottom of a line disappears, save a test copy before making more changes. One short edit can reveal whether the problem is the font, the available space or the way the PDF was created."
+    ],
+    "sections": [
+      {
+        "id": "test",
+        "heading": "Try one short replacement",
+        "paragraphs": [
+          "Open a copy of the PDF and choose Edit Text. Change one short word, such as June to July. Download the result and open it in a second viewer. Compare the edited line with the line above it at 200% zoom.",
+          "Look at the shape of the letters and the bottom of the y. Different letter shapes suggest a substitute font. A missing tail on the y suggests clipping. If only the last word disappears, the line may be too wide."
+        ],
+        "toolLinks": [
+          {
+            "label": "Open the PDF editor",
+            "to": "/pdf/edit-pdf/"
+          }
+        ]
+      },
+      {
+        "id": "font",
+        "heading": "When the letters look different",
+        "paragraphs": [
+          "A PDF can contain just the characters used when it was created. A new character may be missing from that embedded set. The editor may then use a substitute font whose letters have different widths, even at the same point size.",
+          "If exact typography matters, edit the source document with its original font and export a fresh PDF. When you only have the PDF, try a shorter phrase and compare the result before changing other lines."
+        ],
+        "toolLinks": []
+      },
+      {
+        "id": "wrap",
+        "heading": "When text wraps or gets cut off",
+        "paragraphs": [
+          "Replacing “May” with “September” takes more room. If the next line overlaps or disappears, undo the edit and try an accepted abbreviation such as “Sep”. Check whether the form requires a particular date format first.",
+          "For an empty form field, use Add Text to place a separate answer. Leave room for letters that extend below the baseline. Reopen the saved PDF and inspect the whole page at normal size."
+        ],
+        "toolLinks": []
+      },
+      {
+        "id": "scan",
+        "heading": "When you cannot select the words",
+        "paragraphs": [
+          "Try selecting a sentence and copying it into a plain text editor. If nothing comes through, the page may be a scan. A text extraction tool can check for readable text, although an empty result alone cannot prove the page is a scan.",
+          "Use OCR to recognize words in an image-only document. Check names and numbers after recognition. To sign a scan or add a note, you can place it directly over the page without recognizing the original text."
+        ],
+        "toolLinks": [
+          {
+            "label": "Check for selectable text",
+            "to": "/pdf/extract-text/"
+          }
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Can I hide the old text with a white box?",
+        "a": "A white box can leave the original words searchable or selectable. For sensitive information, use dedicated redaction software and verify the exported copy."
+      },
+      {
+        "q": "Why does my PDF look fine until I download it?",
+        "a": "The preview and the saved file may use different fonts or rendering methods. Compare the downloaded copy in two viewers before sharing it."
+      }
+    ]
+  },
+  {
     slug: 'image-optimization-guide-2026',
     title: 'The Complete Image Optimization Guide for 2026',
     excerpt:
